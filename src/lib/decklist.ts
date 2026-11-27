@@ -1,3 +1,5 @@
+import { decodeOplayDeck, findOplayCode, oplayToDecklist } from './oplaytcg'
+
 /**
  * Lecture et écriture des decklists texte.
  *
@@ -6,6 +8,7 @@
  *   4 OP01-001        OP01-001 x4       OP01-001 4
  *   4x OP01-001 Monkey.D.Luffy          (le nom est ignoré)
  *   OP01-001:4        (format des liens Egman : ?deck=OP18-060:1,OP18-084:4,…)
+ *   https://oplaytcg.com/deck-builder?d=2kFA…   (lien de partage OPlayTCG, voir oplaytcg.ts)
  *   OP01-001          (sans quantité = 1)
  *   OP01-001_p1, OP01-001-p1            (variante parallèle conservée)
  */
@@ -36,10 +39,15 @@ function normalize(prefix: string, num: string, variant?: string) {
   return { code, cardId: v ? `${code}_${v}` : code }
 }
 
-/** Extrait la partie `deck=` d'un lien Egman, sinon renvoie le texte tel quel. */
+/** Déplie les liens de partage (Egman `?deck=`, OPlayTCG `?d=`) en texte, sinon renvoie le texte tel quel. */
 function unwrapUrl(text: string): string {
   const m = text.match(/[?&]deck=([^&\s]+)/)
-  return m ? decodeURIComponent(m[1]) : text
+  if (m) return decodeURIComponent(m[1])
+  if (findOplayCode(text)) {
+    const deck = decodeOplayDeck(text)
+    return deck ? oplayToDecklist(deck) : 'Lien OPlayTCG illisible'
+  }
+  return text
 }
 
 export function parseDecklist(input: string): ParseResult {

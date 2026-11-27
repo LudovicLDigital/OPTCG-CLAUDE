@@ -17,7 +17,7 @@ const PLACEHOLDER = `Colle ta liste ici, par exemple :
 1xEB05-010
 2xEB05-018
 4 OP01-001
-ou un lien deckbuilder.egmanevents.com/?deck=…`
+ou un lien Egman (?deck=…) ou OPlayTCG (?d=…)`
 
 export function ImportDialog({ title, confirmLabel, index, withName, onConfirm, onClose, allowReplace }: Props) {
   const [text, setText] = useState('')
