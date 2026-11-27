@@ -4,11 +4,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import type { CardIndex } from '../lib/cards'
 import { CATEGORY_FR, CATEGORY_ORDER } from '../lib/cards'
 import { deckCompletion, type CompletionLine } from '../lib/completion'
-import { db, deleteDeck, saveDeck } from '../lib/db'
+import { changeCodeQty, db, deleteDeck, saveDeck } from '../lib/db'
 import { formatCardmarketWants, formatDecklist } from '../lib/decklist'
 import { useCollection, useDecks, usePref, usageByCode } from '../lib/hooks'
 import type { Deck } from '../lib/types'
-import { CardImage, ColorDot, ProgressBar } from '../components/CardView'
+import { CardImage, ColorDot, ProgressBar, QtyStepper } from '../components/CardView'
 import { ImportDialog } from '../components/ImportDialog'
 import { entriesToDeck } from '../lib/deck'
 
@@ -139,6 +139,7 @@ function DeckLine({ line, index, view, sharedWith, ownedTotal }: { line: Complet
       {line.owned}/{line.needed}
     </span>
   )
+  const stepper = <QtyStepper qty={ownedTotal} label={`Exemplaires possédés de ${card?.name ?? line.code}`} onChange={(d) => changeCodeQty(line.code, d > 0 ? 1 : -1)} />
 
   if (view === 'grid' && card) {
     return (
@@ -148,6 +149,10 @@ function DeckLine({ line, index, view, sharedWith, ownedTotal }: { line: Complet
           <code className="small">{line.code}</code>
           {shared}
           {count}
+          <div className="tile-row">
+            <span className="muted small">Possédées</span>
+            {stepper}
+          </div>
           {open && <div className="muted small">Aussi dans : {sharedWith.map((d) => d.name).join(', ')}</div>}
         </div>
       </div>
@@ -161,6 +166,7 @@ function DeckLine({ line, index, view, sharedWith, ownedTotal }: { line: Complet
       {shared}
       {sharedWith.length > 0 && <span className={`muted small ${open ? '' : 'hide-sm'}`}>{sharedWith.map((d) => d.name).join(', ')}</span>}
       {count}
+      {stepper}
     </div>
   )
 }

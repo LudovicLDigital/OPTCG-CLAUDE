@@ -90,3 +90,16 @@ export async function importBackup(data: Backup) {
     }
   })
 }
+
+/**
+ * +/− par code de carte, depuis la page d'un deck : « + » ajoute un exemplaire de base ;
+ * « − » retire d'abord un exemplaire de base, sinon une parallèle.
+ */
+export async function changeCodeQty(code: string, delta: 1 | -1) {
+  if (delta > 0) return changeQty(code, 1)
+  await db.transaction('rw', db.collection, async () => {
+    const rows = (await db.collection.where('cardId').startsWith(code).toArray()).filter((r) => r.qty > 0 && (r.cardId === code || r.cardId.startsWith(`${code}_`)))
+    const target = rows.find((r) => r.cardId === code) ?? rows.sort((a, b) => b.cardId.localeCompare(a.cardId))[0]
+    if (target) await setQty(target.cardId, target.qty - 1)
+  })
+}

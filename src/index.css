@@ -120,3 +120,6 @@ textarea.input { width: 100%; resize: vertical; font-family: ui-monospace, Menlo
 .dialog h2 { margin: 0; }
 
 .toast { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 1rem); left: 50%; transform: translateX(-50%); background: var(--panel-2); border: 1px solid var(--line); padding: 0.6rem 1rem; border-radius: 999px; z-index: 60; }
+
+.tile-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.3rem; }
+@media (max-width: 500px) { .tile-row .muted { display: none; } .tile-row { justify-content: center; } }
