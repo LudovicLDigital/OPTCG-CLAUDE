@@ -5,3 +5,6 @@ dev-dist
 .DS_Store
 # Généré par `npm run cards` (ou `npm run cards:sample` pour un petit jeu de test)
 public/data/cards.json
+# Images copiées par `npm run images`
+.image-cache
+public/cards

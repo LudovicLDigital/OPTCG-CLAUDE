@@ -36,8 +36,8 @@ export default defineConfig({
             options: { cacheName: 'cards-data' },
           },
           {
-            // Images officielles : téléchargées une fois, puis gardées pour l'usage hors ligne.
-            urlPattern: /^https:\/\/en\.onepiece-cardgame\.com\/images\/cardlist\/card\//,
+            // Images des cartes : téléchargées une fois, puis gardées pour l'usage hors ligne.
+            urlPattern: /\/cards\/[^/]+\.webp$/,
             handler: 'CacheFirst',
             options: {
               cacheName: 'card-images',

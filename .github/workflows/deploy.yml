@@ -21,6 +21,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,6 +32,20 @@ jobs:
       - run: npm test
       - name: Récupérer la base de cartes officielle
         run: npm run cards
+      - name: Restaurer les images déjà téléchargées
+        uses: actions/cache/restore@v4
+        with:
+          path: .image-cache
+          key: card-images-${{ github.run_id }}
+          restore-keys: card-images-
+      - name: Copier les images des cartes (nouvelles seulement)
+        run: npm run images
+      - name: Sauvegarder le cache d'images
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .image-cache
+          key: card-images-${{ github.run_id }}
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

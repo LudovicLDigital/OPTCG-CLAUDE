@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { Card } from '../lib/types'
 import { CATEGORY_FR } from '../lib/cards'
 
@@ -14,6 +14,10 @@ export function ColorDot({ colors }: { colors: string[] }) {
 /** Image officielle ; si elle ne charge pas (hors ligne, pas encore en cache), on affiche nom et code. */
 export function CardImage({ card, className = '' }: { card: Card; className?: string }) {
   const [failed, setFailed] = useState(false)
+  // Une erreur survenue avant que React n'attache onError passerait inaperçue : on vérifie au montage.
+  const ref = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth === 0 && img.currentSrc) setFailed(true)
+  }, [])
   if (failed)
     return (
       <div className={`card-img fallback ${className}`}>
@@ -21,7 +25,7 @@ export function CardImage({ card, className = '' }: { card: Card; className?: st
         <span>{card.name}</span>
       </div>
     )
-  return <img className={`card-img ${className}`} src={card.image} alt={card.name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+  return <img ref={ref} className={`card-img ${className}`} src={card.image} alt={card.name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
 }
 
 export function CardMeta({ card }: { card: Card }) {
