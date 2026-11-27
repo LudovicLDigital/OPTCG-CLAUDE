@@ -1,0 +1,57 @@
+/** Une carte telle que publiée sur le site officiel. `id` inclut la variante (OP18-001_p1), `code` non. */
+export interface Card {
+  id: string
+  code: string
+  /** 0 = carte de base, 1+ = parallèle / alt art (_p1, _p2…) */
+  variant: number
+  name: string
+  rarity: string
+  category: 'Leader' | 'Character' | 'Event' | 'Stage' | string
+  cost: number | null
+  life: number | null
+  power: number | null
+  counter: number | null
+  colors: string[]
+  attribute: string | null
+  types: string[]
+  effect: string
+  trigger: string | null
+  block: string | null
+  set: string
+  series: string
+  image: string
+}
+
+export interface CardDatabase {
+  updatedAt: string
+  cards: Card[]
+}
+
+/**
+ * Champs communs à tout ce qui est stocké localement : identifiant unique et date de modification.
+ * C'est ce qui permettra plus tard de synchroniser entre appareils (dernière modification gagnante).
+ */
+export interface Syncable {
+  updatedAt: number
+  deletedAt?: number | null
+}
+
+/** Une ligne de collection : combien d'exemplaires d'une variante précise on possède. */
+export interface CollectionEntry extends Syncable {
+  cardId: string
+  qty: number
+}
+
+/** Quantités par code de carte (variante ignorée) : { 'OP01-001': 4 } */
+export type CardCounts = Record<string, number>
+
+export interface Deck extends Syncable {
+  id: string
+  name: string
+  leader: string | null
+  /** Cartes du deck hors leader, par code */
+  cards: CardCounts
+  notes?: string
+  source?: string
+  createdAt: number
+}

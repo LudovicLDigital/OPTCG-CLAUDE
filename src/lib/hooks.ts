@@ -1,0 +1,46 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useState } from 'react'
+import { db } from './db'
+import { countsByCode } from './completion'
+import type { CardCounts, CollectionEntry, Deck } from './types'
+
+const EMPTY: CollectionEntry[] = []
+
+/** Collection en direct : se met à jour toute seule quand IndexedDB change. */
+export function useCollection() {
+  const entries = useLiveQuery(() => db.collection.toArray(), [], EMPTY)
+  const byId: Record<string, number> = {}
+  for (const e of entries) byId[e.cardId] = e.qty
+  const byCode: CardCounts = countsByCode(entries)
+  return { entries, byId, byCode }
+}
+
+export function useDecks(): Deck[] | undefined {
+  return useLiveQuery(async () => (await db.decks.orderBy('updatedAt').reverse().toArray()).filter((d) => !d.deletedAt), [])
+}
+
+/** Préférence simple gardée dans le navigateur (affichage grille/liste, filtres…). */
+export function usePref<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const raw = localStorage.getItem(`pref:${key}`)
+      return raw == null ? initial : (JSON.parse(raw) as T)
+    } catch {
+      return initial
+    }
+  })
+  useEffect(() => {
+    localStorage.setItem(`pref:${key}`, JSON.stringify(value))
+  }, [key, value])
+  return [value, setValue] as const
+}
+
+/** Pour chaque code, la liste des decks qui l'utilisent (leader compris). */
+export function usageByCode(decks: Deck[]): Map<string, Deck[]> {
+  const map = new Map<string, Deck[]>()
+  for (const d of decks) {
+    const codes = new Set([...Object.keys(d.cards), ...(d.leader ? [d.leader] : [])])
+    for (const c of codes) map.set(c, [...(map.get(c) ?? []), d])
+  }
+  return map
+}

@@ -1,0 +1,65 @@
+# OPTCG Collection
+
+App personnelle pour le **One Piece Card Game** : gérer sa collection et voir, pour chaque deck, le pourcentage de cartes possédées et la liste des manquantes.
+
+- Fonctionne sur iPhone, Mac et Windows : c'est une **PWA**, un site installable comme une app, qui marche hors ligne.
+- **100 % local** : la collection et les decks restent dans le navigateur (IndexedDB). Aucun serveur, aucun compte, aucun coût.
+- Hébergée gratuitement sur GitHub Pages. La base de cartes est mise à jour chaque nuit depuis la liste officielle de Bandai.
+
+## Installer l'app
+
+- **iPhone** : ouvrir l'URL dans Safari → bouton Partager → « Sur l'écran d'accueil ».
+- **Mac / Windows** : ouvrir l'URL dans Chrome ou Edge → icône « Installer » dans la barre d'adresse.
+
+Les données ne sont pas partagées entre appareils (pas encore de synchro) : utilise Réglages → Exporter / Importer une sauvegarde pour les transférer.
+
+## Fonctionnalités (V1)
+
+- **Collection** : recherche par nom, code ou type ; filtres couleur, extension, catégorie ; boutons +/− ; affichage grille d'images ou liste compacte ; parallèles affichables.
+- **Import texte** (collection ou deck), une carte par ligne ou séparée par des virgules :
+  `1xEB05-010` · `4x OP01-001 Luffy` · `4 OP01-001` · `OP01-001 x4` · `OP01-001:4` · liens Egman `…?deck=OP18-060:1,OP18-084:4` · parallèles `OP01-001_p1`.
+- **Decks** : leader détecté automatiquement, complétion par exemplaire (leader compris, une parallèle compte comme la carte de base), cartes manquantes, pastille « ! » si la carte est aussi dans un autre deck (rouge si tu n'en as pas assez pour tous).
+- **Export** : decklist au format simulateur (`4xOP01-001`) et liste des manquantes au format Wants de Cardmarket.
+- **Sauvegarde** : export et import d'un fichier JSON, fusionné par date de modification.
+
+## Stack technique
+
+| Besoin | Choix | Pourquoi |
+| --- | --- | --- |
+| UI | React 19 + TypeScript | Ce que tu connais de React Native, côté web |
+| Outil de build | Vite | Remplace Webpack/Metro, démarrage instantané |
+| App installable / hors ligne | vite-plugin-pwa (Workbox) | Génère le service worker et le manifeste |
+| Stockage local | Dexie (IndexedDB) | Base locale avec requêtes « live » qui rafraîchissent l'UI |
+| Navigation | React Router (HashRouter) | Marche sur GitHub Pages sans configuration serveur |
+| Tests | Vitest | Même API que Jest |
+
+### Prêt pour une synchro future
+
+Chaque ligne stockée porte `updatedAt`, et les decks ont un identifiant unique (UUID) et une suppression « douce » (`deletedAt`). Une synchro (par exemple un fichier dans le dossier d'app caché de Google Drive) pourra fusionner les appareils en gardant la version la plus récente, comme le fait déjà l'import de sauvegarde (`src/lib/db.ts`).
+
+## Développement
+
+```bash
+npm install
+npm run cards:sample   # petit jeu de cartes de test (ou `npm run cards` pour la vraie base, ~2 min)
+npm run dev            # http://localhost:5173
+npm test
+npm run build
+```
+
+### Organisation
+
+```
+scripts/fetch-cards.mjs     récupère la liste officielle → public/data/cards.json
+scripts/parse-cardlist.mjs  analyse le HTML du site officiel (testé)
+src/lib/decklist.ts         lecture des formats de decklist, exports simulateur / Cardmarket
+src/lib/completion.ts       calcul de complétion
+src/lib/db.ts               base locale, sauvegarde
+src/pages/                  écrans Collection, Decks, Détail d'un deck, Réglages
+.github/workflows/deploy.yml  build + publication GitHub Pages, chaque push et chaque nuit
+```
+
+## Sources et mentions
+
+- Cartes et images : [liste officielle des cartes](https://en.onepiece-cardgame.com/cardlist/) (Bandai). Les images sont chargées depuis le site officiel puis gardées en cache sur l'appareil.
+- Application personnelle non officielle. ONE PIECE CARD GAME, les noms, textes et images des cartes appartiennent à Eiichiro Oda / Shueisha / Toei Animation / Bandai.

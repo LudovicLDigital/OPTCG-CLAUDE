@@ -1,0 +1,92 @@
+import Dexie, { type Table } from 'dexie'
+import type { CollectionEntry, Deck } from './types'
+import type { ParsedLine } from './decklist'
+
+/**
+ * Base locale (IndexedDB, dans le navigateur). Rien ne sort de l'appareil.
+ * Chaque ligne porte `updatedAt` (et `deletedAt` pour les decks supprimés) :
+ * une future synchro (Google Drive, par ex.) pourra fusionner par « dernière modification gagnante ».
+ */
+class AppDB extends Dexie {
+  collection!: Table<CollectionEntry, string>
+  decks!: Table<Deck, string>
+
+  constructor() {
+    super('optcg-deckbuilder')
+    this.version(1).stores({
+      collection: 'cardId, updatedAt',
+      decks: 'id, updatedAt, name',
+    })
+  }
+}
+
+export const db = new AppDB()
+
+export async function setQty(cardId: string, qty: number) {
+  await db.collection.put({ cardId, qty: Math.max(0, qty), updatedAt: Date.now() })
+}
+
+export async function changeQty(cardId: string, delta: number) {
+  await db.transaction('rw', db.collection, async () => {
+    const cur = (await db.collection.get(cardId))?.qty ?? 0
+    await setQty(cardId, cur + delta)
+  })
+}
+
+/** Ajoute (ou remplace, si mode 'set') des quantités à la collection. */
+export async function importToCollection(entries: ParsedLine[], mode: 'add' | 'set' = 'add') {
+  const now = Date.now()
+  await db.transaction('rw', db.collection, async () => {
+    for (const e of entries) {
+      const cur = mode === 'add' ? ((await db.collection.get(e.cardId))?.qty ?? 0) : 0
+      await db.collection.put({ cardId: e.cardId, qty: cur + e.qty, updatedAt: now })
+    }
+  })
+}
+
+export async function saveDeck(deck: Omit<Deck, 'updatedAt' | 'createdAt' | 'id'> & Partial<Pick<Deck, 'id' | 'createdAt'>>) {
+  const now = Date.now()
+  const full: Deck = { ...deck, id: deck.id ?? crypto.randomUUID(), createdAt: deck.createdAt ?? now, updatedAt: now, deletedAt: null }
+  await db.decks.put(full)
+  return full.id
+}
+
+/** Suppression « douce » : le deck reste en base marqué supprimé, pour que la synchro le propage. */
+export async function deleteDeck(id: string) {
+  await db.decks.update(id, { deletedAt: Date.now(), updatedAt: Date.now() })
+}
+
+// ---- Sauvegarde fichier ----
+
+export interface Backup {
+  app: 'optcg-deckbuilder'
+  version: 1
+  exportedAt: string
+  collection: CollectionEntry[]
+  decks: Deck[]
+}
+
+export async function exportBackup(): Promise<Backup> {
+  return {
+    app: 'optcg-deckbuilder',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    collection: await db.collection.toArray(),
+    decks: await db.decks.toArray(),
+  }
+}
+
+/** Fusionne une sauvegarde : pour chaque ligne, la version la plus récente gagne. */
+export async function importBackup(data: Backup) {
+  if (data?.app !== 'optcg-deckbuilder') throw new Error("Ce fichier n'est pas une sauvegarde de l'app.")
+  await db.transaction('rw', db.collection, db.decks, async () => {
+    for (const c of data.collection) {
+      const cur = await db.collection.get(c.cardId)
+      if (!cur || cur.updatedAt < c.updatedAt) await db.collection.put(c)
+    }
+    for (const d of data.decks) {
+      const cur = await db.decks.get(d.id)
+      if (!cur || cur.updatedAt < d.updatedAt) await db.decks.put(d)
+    }
+  })
+}
