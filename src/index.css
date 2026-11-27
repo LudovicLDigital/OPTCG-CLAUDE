@@ -123,3 +123,15 @@ textarea.input { width: 100%; resize: vertical; font-family: ui-monospace, Menlo
 
 .tile-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 0.3rem; }
 @media (max-width: 500px) { .tile-row .muted { display: none; } .tile-row { justify-content: center; } }
+
+/* Ligne de liste : nom et infos côte à côte sur grand écran, l'un sous l'autre sur mobile */
+.row-text { display: flex; align-items: baseline; gap: 0.75rem; }
+.row-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.list-row > * { flex-shrink: 0; }
+.list-row > .grow { flex-shrink: 1; }
+.list-row .stepper { flex: none; }
+@media (max-width: 640px) {
+  .row-text { flex-direction: column; align-items: flex-start; gap: 0.1rem; }
+  .list-row { gap: 0.5rem; padding: 0.45rem 0.6rem; }
+  .card-list .list-row code { min-width: 0; font-size: 0.75rem; }
+}

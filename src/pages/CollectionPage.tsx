@@ -133,10 +133,12 @@ function CollectionItem({ card, view, qty, totalForCode, showVariants }: { card:
       <div className={`list-row ${totalForCode ? 'owned' : ''}`}>
         <ColorDot colors={card.colors} />
         <code>{card.code}</code>
-        <span className="grow">
-          {card.name} {card.variant > 0 && <span className="badge">{variantLabel(card)}</span>} {extra}
-        </span>
-        <CardMeta card={card} />
+        <div className="grow row-text">
+          <span className="row-name">
+            {card.name} {card.variant > 0 && <span className="badge">{variantLabel(card)}</span>} {extra}
+          </span>
+          <CardMeta card={card} />
+        </div>
         {stepper}
       </div>
     )

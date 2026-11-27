@@ -162,7 +162,7 @@ function DeckLine({ line, index, view, sharedWith, ownedTotal }: { line: Complet
     <div className="list-row">
       <ColorDot colors={card?.colors ?? []} />
       <code>{line.code}</code>
-      <span className="grow">{card?.name ?? <em className="muted">carte inconnue</em>}</span>
+      <span className="grow row-name">{card?.name ?? <em className="muted">carte inconnue</em>}</span>
       {shared}
       {sharedWith.length > 0 && <span className={`muted small ${open ? '' : 'hide-sm'}`}>{sharedWith.map((d) => d.name).join(', ')}</span>}
       {count}
