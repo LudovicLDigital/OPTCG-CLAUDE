@@ -128,7 +128,7 @@ export function ValuePage({ index }: { index: CardIndex }) {
       )}
       {data && (
         <p className="muted small">
-          Source : guide des prix public Cardmarket{data.priceDate ? ` du ${new Date(data.priceDate).toLocaleDateString('fr-FR')}` : ''}. Le prix des cartes de base est fiable ; celui des parallèles est une estimation (Cardmarket ne numérote pas les versions comme le site officiel).
+          Source : guide des prix public Cardmarket{data.priceDate ? ` du ${new Date(data.priceDate).toLocaleDateString('fr-FR')}` : ''}. Le prix des cartes de base est généralement fiable ; celui des parallèles est une estimation, car Cardmarket ne numérote pas les versions comme le site officiel. Vérifie sur Cardmarket avant de vendre ou d'acheter.
         </p>
       )}
     </section>

@@ -23,6 +23,19 @@ const cards = [
 ]
 
 describe('mapPrices', () => {
+  it('place les réimpressions d’autres extensions après les versions d’origine', () => {
+    const prods = [
+      { idProduct: 1, name: 'Luffy (OP05-119)', idExpansion: 99 }, // réimpression ancienne dans une autre extension
+      { idProduct: 2, name: 'Luffy (OP05-119)', idExpansion: 5 },
+      { idProduct: 3, name: 'Luffy (OP05-119)', idExpansion: 5 },
+      { idProduct: 4, name: 'Zoro (OP05-001)', idExpansion: 5 },
+      { idProduct: 5, name: 'Nami (OP05-002)', idExpansion: 5 },
+    ]
+    const g = [1, 2, 3].map((id) => ({ idProduct: id, trend: id * 10, low: id }))
+    const cs = [0, 1, 2].map((v) => ({ id: v ? `OP05-119_p${v}` : 'OP05-119', code: 'OP05-119', variant: v }))
+    expect(mapPrices(prods, g, cs)).toEqual({ 'OP05-119': [20, 2, 2], 'OP05-119_p1': [30, 3, 3], 'OP05-119_p2': [10, 1, 1] })
+  })
+
   it('associe base et parallèles dans l’ordre des produits, ignore les prix vides', () => {
     expect(mapPrices(products, guides, cards)).toEqual({
       'OP01-016': [0.31, 0.05, 10],

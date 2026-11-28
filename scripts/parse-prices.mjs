@@ -21,7 +21,26 @@ export function mapPrices(products, guides, cards) {
     list.push(p)
     byCode.set(code, list)
   }
-  for (const list of byCode.values()) list.sort((a, b) => a.idProduct - b.idProduct)
+  // Extension « d'origine » de chaque préfixe (OP05, EB01…) : celle qui contient le plus de ses cartes.
+  // Les réimpressions (Premium Booster, promos…) sont dans d'autres extensions et passent après.
+  const counts = new Map()
+  for (const [code, list] of byCode) {
+    const prefix = code.split('-')[0]
+    for (const p of list) {
+      const key = `${prefix}|${p.idExpansion}`
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+  }
+  const home = new Map()
+  for (const [key, n] of counts) {
+    const [prefix, exp] = key.split('|')
+    if (!home.has(prefix) || n > home.get(prefix).n) home.set(prefix, { exp, n })
+  }
+  for (const [code, list] of byCode) {
+    const homeExp = home.get(code.split('-')[0])?.exp
+    const rank = (p) => (String(p.idExpansion) === homeExp ? 0 : 1)
+    list.sort((a, b) => rank(a) - rank(b) || a.idProduct - b.idProduct)
+  }
 
   const variantsByCode = new Map()
   for (const c of cards) {
