@@ -5,7 +5,9 @@ import { changeQty, importToCollection } from '../lib/db'
 import { useCollection, usePref } from '../lib/hooks'
 import type { Card } from '../lib/types'
 import { CardImage, ColorDot, CardMeta, ProgressBar, QtyStepper } from '../components/CardView'
-import { setCompletion } from '../lib/setCompletion'
+import { setCompletion, setMissingLines, surplus } from '../lib/setCompletion'
+import { formatCardmarketWants } from '../lib/decklist'
+import { euros, usePrices } from '../lib/prices'
 import { variantLabel } from '../lib/deck'
 import { ImportDialog } from '../components/ImportDialog'
 
@@ -24,22 +26,51 @@ export function CollectionPage({ index }: { index: CardIndex }) {
   const [view, setView] = usePref<'grid' | 'list'>('col.view', 'grid')
   const [limit, setLimit] = useState(PAGE)
   const [importing, setImporting] = useState(false)
+  const [bulk, setBulk] = useState(false)
+  const [toast, setToast] = useState('')
+  const { data: prices } = usePrices()
+
+  async function copy(text: string, label: string) {
+    await navigator.clipboard.writeText(text)
+    setToast(`${label} copiée dans le presse-papiers`)
+    setTimeout(() => setToast(''), 2500)
+  }
 
   const sets = useMemo(() => [...new Set(index.all.map((c) => c.set))].sort(setSort), [index])
 
   const filtered = useMemo(() => {
     return index.all.filter((c) => {
-      if (!showVariants && c.variant !== 0) return false
+      if (bulk) {
+        // Bulk : une ligne par carte (version de base), seulement au-delà de 4 exemplaires
+        if (c.variant !== 0 || surplus(byCode, c.code) === 0) return false
+      } else if (!showVariants && c.variant !== 0) return false
       if (color && !c.colors.includes(color)) return false
       if (set && c.set !== set) return false
       if (category && c.category !== category) return false
       const has = showVariants ? byId[c.id] : byCode[c.code]
-      if (ownedOnly && !has) return false
-      if (missingOnly && has) return false
+      if (!bulk && ownedOnly && !has) return false
+      if (!bulk && missingOnly && has) return false
       if (q && !`${c.code} ${c.name} ${c.types.join(' ')}`.toLowerCase().includes(q)) return false
       return true
     })
-  }, [index, showVariants, color, set, category, ownedOnly, missingOnly, q, byId, byCode])
+  }, [index, bulk, showVariants, color, set, category, ownedOnly, missingOnly, q, byId, byCode])
+
+  const bulkInfo = useMemo(() => {
+    if (!bulk) return null
+    let copies = 0
+    let value = 0
+    for (const c of filtered) {
+      const n = surplus(byCode, c.code)
+      copies += n
+      value += n * (prices?.prices[c.id]?.[0] ?? 0)
+    }
+    return { cards: filtered.length, copies, value }
+  }, [bulk, filtered, byCode, prices])
+
+  const bulkText = () => formatCardmarketWants(filtered.map((c) => ({ code: c.code, name: c.name, qty: surplus(byCode, c.code) })))
+  const missingText = (mode: 'one' | 'playset') => formatCardmarketWants(setMissingLines(index.all, set, byCode, mode))
+  const oneMissing = set ? setMissingLines(index.all, set, byCode, 'one').length : 0
+  const playsetMissing = set ? setMissingLines(index.all, set, byCode, 'playset').reduce((s, l) => s + l.qty, 0) : 0
 
   const setComp = useMemo(() => (set ? setCompletion(index.all, set, byCode, byId, showVariants) : null), [set, index, byCode, byId, showVariants])
 
@@ -55,9 +86,14 @@ export function CollectionPage({ index }: { index: CardIndex }) {
             {distinct} cartes différentes · {totalCopies} exemplaires
           </p>
         </div>
-        <button className="btn primary" onClick={() => setImporting(true)}>
-          Importer une liste
-        </button>
+        <div className="row wrap end">
+          <button className={`btn ${bulk ? 'on-toggle' : ''}`} aria-pressed={bulk} onClick={() => setBulk((b) => !b)}>
+            {bulk ? 'Retour à la collection' : 'Voir mon bulk'}
+          </button>
+          <button className="btn primary" onClick={() => setImporting(true)}>
+            Importer une liste
+          </button>
+        </div>
       </header>
 
       <div className="filters">
@@ -100,7 +136,25 @@ export function CollectionPage({ index }: { index: CardIndex }) {
         </div>
       </div>
 
-      {setComp && (
+      {bulkInfo && (
+        <div className="set-completion">
+          <div className="row between">
+            <strong>Bulk : cartes en plus de 4 exemplaires</strong>
+            <span className="muted small">
+              {bulkInfo.cards} carte{bulkInfo.cards > 1 ? 's' : ''} · {bulkInfo.copies} exemplaire{bulkInfo.copies > 1 ? 's' : ''} en trop
+              {bulkInfo.value > 0 && ` · ≈ ${euros(bulkInfo.value)} (prix tendance)`}
+            </span>
+          </div>
+          <div className="row between">
+            <span className="muted small">Les filtres couleur, extension et catégorie s'appliquent. « Copier » donne le format Cardmarket, pratique pour mettre en vente.</span>
+            <button className="btn" disabled={!bulkInfo.cards} onClick={() => copy(bulkText(), 'Liste du bulk')}>
+              Copier la liste
+            </button>
+          </div>
+        </div>
+      )}
+
+      {setComp && !bulk && (
         <div className="set-completion">
           <div className="row between">
             <strong>
@@ -117,6 +171,15 @@ export function CollectionPage({ index }: { index: CardIndex }) {
               <input type="checkbox" checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)} /> Manquantes seulement
             </label>
           </div>
+          <div className="row wrap">
+            <button className="btn" disabled={!oneMissing} onClick={() => copy(missingText('one'), 'Liste des manquantes')}>
+              Copier les manquantes ({oneMissing})
+            </button>
+            <button className="btn" disabled={!playsetMissing} onClick={() => copy(missingText('playset'), 'Liste pour les playsets')}>
+              Copier pour les playsets ({playsetMissing} ex.)
+            </button>
+            <span className="muted small">Format Wants Cardmarket : Wants → créer une liste → « Ajouter une decklist », puis coller.</span>
+          </div>
         </div>
       )}
 
@@ -124,7 +187,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
 
       <div className={view === 'grid' ? 'card-grid' : 'card-list'}>
         {filtered.slice(0, limit).map((card) => (
-          <CollectionItem key={card.id} card={card} view={view} qty={byId[card.id] ?? 0} totalForCode={byCode[card.code] ?? 0} showVariants={showVariants} />
+          <CollectionItem key={card.id} card={card} view={view} qty={byId[card.id] ?? 0} totalForCode={byCode[card.code] ?? 0} showVariants={showVariants && !bulk} extraCount={bulk ? surplus(byCode, card.code) : 0} />
         ))}
       </div>
       {filtered.length > limit && (
@@ -134,6 +197,8 @@ export function CollectionPage({ index }: { index: CardIndex }) {
           </button>
         </div>
       )}
+
+      {toast && <div className="toast">{toast}</div>}
 
       {importing && (
         <ImportDialog
@@ -149,9 +214,22 @@ export function CollectionPage({ index }: { index: CardIndex }) {
   )
 }
 
-function CollectionItem({ card, view, qty, totalForCode, showVariants }: { card: Card; view: 'grid' | 'list'; qty: number; totalForCode: number; showVariants: boolean }) {
+function CollectionItem({ card, view, qty, totalForCode, showVariants, extraCount = 0 }: { card: Card; view: 'grid' | 'list'; qty: number; totalForCode: number; showVariants: boolean; extraCount?: number }) {
   const others = totalForCode - qty
-  const extra = !showVariants && others > 0 ? <span className="badge" title="Exemplaires en version parallèle">+{others} para.</span> : null
+  const extra = (
+    <>
+      {!showVariants && others > 0 && (
+        <span className="badge" title="Exemplaires en version parallèle">
+          +{others} para.
+        </span>
+      )}
+      {extraCount > 0 && (
+        <span className="badge surplus" title={`${totalForCode} exemplaires, ${extraCount} en trop au-delà de 4`}>
+          {extraCount} en trop
+        </span>
+      )}
+    </>
+  )
   const stepper = <QtyStepper qty={qty} label={`Quantité de ${card.name}`} onChange={(d) => changeQty(card.id, d)} />
 
   if (view === 'list') {

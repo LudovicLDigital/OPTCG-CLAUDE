@@ -15,7 +15,7 @@ Les données ne sont pas partagées entre appareils (pas encore de synchro) : ut
 
 ## Fonctionnalités (V1)
 
-- **Collection** : recherche par nom, code ou type ; filtres couleur, extension, catégorie ; complétion de l'extension sélectionnée (cartes, playsets, filtre « manquantes seulement ») ; boutons +/− ; affichage grille d'images ou liste compacte ; parallèles affichables.
+- **Collection** : recherche par nom, code ou type ; filtres couleur, extension, catégorie ; complétion de l'extension sélectionnée (cartes, playsets, filtre « manquantes seulement », copie des manquantes au format Wants Cardmarket) ; « Voir mon bulk » (cartes en plus de 4 exemplaires, valeur et liste à copier) ; boutons +/− ; affichage grille d'images ou liste compacte ; parallèles affichables.
 - **Import texte** (collection ou deck), une carte par ligne ou séparée par des virgules :
   `1xEB05-010` · `4x OP01-001 Luffy` · `4 OP01-001` · `OP01-001 x4` · `OP01-001:4` · liens Egman `…?deck=OP18-060:1,OP18-084:4` · liens de partage OPlayTCG `oplaytcg.com/deck-builder?d=…` · parallèles `OP01-001_p1`.
 - **Decks** : création à partir d'une liste ou d'un deck vide, ajout de cartes par recherche (filtrée sur les couleurs du leader, 4 exemplaires max), leader détecté automatiquement, complétion par exemplaire (leader compris, une parallèle compte comme la carte de base), cartes manquantes, pastille « ! » si la carte est aussi dans un autre deck (rouge si tu n'en as pas assez pour tous).

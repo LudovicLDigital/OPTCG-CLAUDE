@@ -18,3 +18,19 @@ describe('setCompletion', () => {
     expect(c).toMatchObject({ total: 5, owned: 2, missing: 3, percent: 40 })
   })
 })
+
+describe('manquantes et bulk', () => {
+  it("liste les manquantes d'une extension, à l'unité ou en playsets", async () => {
+    const { setMissingLines, surplus } = await import('./setCompletion')
+    const mk = (code: string, category = 'Character', variant = 0) => ({ id: variant ? `${code}_p${variant}` : code, code, variant, name: `N${code}`, category, set: code.split('-')[0] }) as unknown as import('./types').Card
+    const cards = [mk('OP18-001', 'Leader'), mk('OP18-002'), mk('OP18-003'), mk('OP18-003', 'Character', 1), mk('OP17-001')]
+    const owned = { 'OP18-002': 2, 'OP18-003': 6 }
+    expect(setMissingLines(cards, 'OP18', owned, 'one')).toEqual([{ code: 'OP18-001', name: 'NOP18-001', qty: 1 }])
+    expect(setMissingLines(cards, 'OP18', owned, 'playset')).toEqual([
+      { code: 'OP18-001', name: 'NOP18-001', qty: 1 },
+      { code: 'OP18-002', name: 'NOP18-002', qty: 2 },
+    ])
+    expect(surplus(owned, 'OP18-003')).toBe(2)
+    expect(surplus(owned, 'OP18-002')).toBe(0)
+  })
+})
