@@ -11,7 +11,10 @@
     "cards": "node scripts/fetch-cards.mjs",
     "cards:sample": "node -e \"require('fs').mkdirSync('public/data',{recursive:true});require('fs').copyFileSync('scripts/__fixtures__/sample-cards.json','public/data/cards.json')\"",
     "test": "vitest run",
-    "images": "node scripts/fetch-images.mjs"
+    "images": "node scripts/fetch-images.mjs",
+    "meta": "node scripts/fetch-meta.mjs",
+    "data": "npm run meta",
+    "meta:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-meta.json','public/data/meta-decks.json')\""
   },
   "dependencies": {
     "dexie": "^4.4.7",

@@ -147,3 +147,12 @@ textarea.input { width: 100%; resize: vertical; font-family: ui-monospace, Menlo
 .card-img.thumb { width: 40px; flex: none; border-radius: 4px; font-size: 0; }
 .add-list .row-text { flex-direction: column; align-items: flex-start; gap: 0.1rem; }
 .add-list .row-name .dot { display: inline-block; vertical-align: middle; }
+
+.threshold { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; min-width: 220px; flex: 1; }
+.threshold input { accent-color: var(--accent); width: 100%; }
+.sugg-list { display: flex; flex-direction: column; gap: 0.6rem; }
+.sugg-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.sugg-head { display: flex; gap: 0.8rem; align-items: center; width: 100%; padding: 0.6rem; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.sugg-head .dot { display: inline-block; vertical-align: middle; }
+.sugg-body { padding: 0 0.8rem 0.8rem; border-top: 1px solid var(--line); }
+@media (max-width: 500px) { .topnav a { padding: 0.45rem 0.4rem; font-size: 0.9rem; } }
