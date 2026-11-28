@@ -101,7 +101,7 @@ function SuggestionCard({ s, index, open, onToggle }: { s: Suggestion; index: Ca
   return (
     <div className="sugg-card">
       <button type="button" className="sugg-head" onClick={onToggle} aria-expanded={open}>
-        {leader ? <CardImage card={leader} className="deck-leader" /> : <div className="deck-leader placeholder">?</div>}
+        {leader ? <CardImage card={leader} className="deck-leader" zoom={false} /> : <div className="deck-leader placeholder">?</div>}
         <div className="grow">
           <strong>
             {leader?.name ?? s.deck.leader} <ColorDot colors={colorsOf(s.deck, index)} />

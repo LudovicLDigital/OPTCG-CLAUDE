@@ -52,7 +52,7 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
               const c = index.byCode.get(code)
               return (
                 <Link key={code} to={`/leader/${code}`} className="deck-card">
-                  {c ? <CardImage card={c} className="deck-leader" /> : <div className="deck-leader placeholder">?</div>}
+                  {c ? <CardImage card={c} className="deck-leader" zoom={false} /> : <div className="deck-leader placeholder">?</div>}
                   <div className="grow">
                     <strong>{c?.name ?? code}</strong>
                     <div className="muted small">
