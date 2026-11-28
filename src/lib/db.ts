@@ -8,13 +8,13 @@ import { DB_NAME } from './channel'
  * Chaque ligne porte `updatedAt` (et `deletedAt` pour les decks supprimés) :
  * une future synchro (Google Drive, par ex.) pourra fusionner par « dernière modification gagnante ».
  */
-class AppDB extends Dexie {
+export class AppDB extends Dexie {
   collection!: Table<CollectionEntry, string>
   decks!: Table<Deck, string>
   tournaments!: Table<Tournament, string>
 
-  constructor() {
-    super(DB_NAME)
+  constructor(name = DB_NAME) {
+    super(name)
     this.version(1).stores({
       collection: 'cardId, updatedAt',
       decks: 'id, updatedAt, name',

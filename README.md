@@ -24,6 +24,7 @@ Les données ne sont pas partagées entre appareils (pas encore de synchro) : ut
 - **Tournois** : saisie de tes tournois en boutique (leader joué, leader adverse, victoire/défaite/nul, premier ou second à chaque ronde) ; bilan global et par leader, matchups du meilleur au pire, conseil premier/second.
 - **Stats du leader** (depuis un deck, une suggestion ou les tournois) : effet en français ; sur les tournois mondiaux des 30 derniers jours (Limitless) part de méta, taux de victoire, présence dans le top 25 %, matchups du meilleur au pire, meilleurs résultats et cartes les plus jouées (avec ce que tu possèdes), deck à créer en un clic ; conversion en phase finale sur les grands tournois (Egman) ; tes propres résultats.
 - **Export** : decklist au format simulateur (`4xOP01-001`) et liste des manquantes au format Wants de Cardmarket.
+- **Synchronisation** (optionnelle) : connexion par code reçu par e-mail dans Réglages ; collection, decks et tournois se synchronisent entre appareils (Supabase, une sauvegarde par compte, la modification la plus récente gagne). L'app reste utilisable hors ligne. Schéma de la base : `supabase/schema.sql`.
 - **Sauvegarde** : export et import d'un fichier JSON, fusionné par date de modification.
 
 ## Stack technique
