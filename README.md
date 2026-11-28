@@ -21,6 +21,8 @@ Les données ne sont pas partagées entre appareils (pas encore de synchro) : ut
 - **Decks** : création à partir d'une liste ou d'un deck vide, ajout de cartes par recherche (filtrée sur les couleurs du leader, 4 exemplaires max), leader détecté automatiquement, complétion par exemplaire (leader compris, une parallèle compte comme la carte de base), cartes manquantes, pastille « ! » si la carte est aussi dans un autre deck (rouge si tu n'en as pas assez pour tous).
 - **Suggestions** : decks du top 8 des tournois des 60 derniers jours (source : Egman Deck Builder, mis à jour chaque nuit), triés par complétion avec ta collection ; seuil réglable, filtre couleur, enregistrement en un clic dans tes decks.
 - **Valeur** : valeur de la collection au prix Cardmarket (euros, mis à jour chaque nuit), filtre par extension, tri par valeur totale ou prix unitaire.
+- **Tournois** : saisie de tes tournois en boutique (leader joué, leader adverse, victoire/défaite/nul, premier ou second à chaque ronde) ; bilan global et par leader, matchups du meilleur au pire, conseil premier/second.
+- **Stats du leader** (depuis un deck, une suggestion ou les tournois) : effet en français ; sur les tournois mondiaux des 30 derniers jours (Limitless) part de méta, taux de victoire, présence dans le top 25 %, matchups du meilleur au pire, meilleurs résultats et cartes les plus jouées (avec ce que tu possèdes), deck à créer en un clic ; conversion en phase finale sur les grands tournois (Egman) ; tes propres résultats.
 - **Export** : decklist au format simulateur (`4xOP01-001`) et liste des manquantes au format Wants de Cardmarket.
 - **Sauvegarde** : export et import d'un fichier JSON, fusionné par date de modification.
 
@@ -66,6 +68,9 @@ src/pages/                  écrans Collection, Decks, Détail d'un deck, Régla
 ## Sources et mentions
 
 - Cartes et images : [liste officielle des cartes](https://en.onepiece-cardgame.com/cardlist/) (Bandai). Les images sont chargées depuis le site officiel puis gardées en cache sur l'appareil.
+- Textes français : [liste officielle FR](https://fr.onepiece-cardgame.com/cardlist/) (Bandai).
+- Statistiques de tournois : [API publique de Limitless](https://docs.limitlesstcg.com/developer.html) (tournois en ligne et en boutique), [Egman Deck Builder](https://deckbuilder.egmanevents.com/optcg) (grands tournois). Aucun nom de joueur n'est conservé.
+- Prix : guide des prix public de Cardmarket.
 - Application personnelle non officielle. ONE PIECE CARD GAME, les noms, textes et images des cartes appartiennent à Eiichiro Oda / Shueisha / Toei Animation / Bandai.
 
 ## Versions et nouveautés

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { CardIndex } from '../lib/cards'
 import { COLORS, COLOR_FR } from '../lib/cards'
 import { deckCompletion, type Completion } from '../lib/completion'
@@ -144,6 +144,9 @@ function SuggestionCard({ s, index, open, onToggle }: { s: Suggestion; index: Ca
             <button type="button" className="btn primary" onClick={save}>
               Enregistrer dans mes decks
             </button>
+            <Link className="btn ghost" to={`/leader/${s.deck.leader}`}>
+              Stats du leader
+            </Link>
             <a className="btn ghost" href={s.deck.url} target="_blank" rel="noreferrer">
               Voir sur Egman
             </a>

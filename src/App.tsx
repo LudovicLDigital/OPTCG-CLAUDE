@@ -7,6 +7,8 @@ import { DeckDetailPage } from './pages/DeckDetailPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SuggestionsPage } from './pages/SuggestionsPage'
 import { ValuePage } from './pages/ValuePage'
+import { TournamentsPage } from './pages/TournamentsPage'
+import { LeaderPage } from './pages/LeaderPage'
 
 // HashRouter (URLs en #/decks) : fonctionne tel quel sur GitHub Pages et hors ligne, sans réécriture côté serveur.
 export default function App() {
@@ -25,7 +27,13 @@ export default function App() {
         <NavLink to="/decks">Decks</NavLink>
         <NavLink to="/suggestions">Suggestions</NavLink>
         <NavLink to="/valeur">Valeur</NavLink>
-        <NavLink to="/reglages">Réglages</NavLink>
+        <NavLink to="/tournois">Tournois</NavLink>
+        <NavLink to="/reglages" aria-label="Réglages" title="Réglages">
+          <span className="hide-sm">Réglages</span>
+          <span className="show-sm" aria-hidden="true">
+            ⚙︎
+          </span>
+        </NavLink>
       </nav>
       <main>
         {error && <p className="empty warn">Impossible de charger la base de cartes : {error}</p>}
@@ -37,6 +45,8 @@ export default function App() {
             <Route path="/decks/:id" element={<DeckDetailPage index={index} />} />
             <Route path="/suggestions" element={<SuggestionsPage index={index} />} />
             <Route path="/valeur" element={<ValuePage index={index} />} />
+            <Route path="/tournois" element={<TournamentsPage index={index} />} />
+            <Route path="/leader/:code" element={<LeaderPage index={index} />} />
             <Route path="/reglages" element={<SettingsPage index={index} />} />
             <Route path="*" element={<Navigate to="/decks" replace />} />
           </Routes>

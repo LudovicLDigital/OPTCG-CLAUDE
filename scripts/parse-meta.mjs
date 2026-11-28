@@ -82,3 +82,32 @@ function hash(s) {
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0
   return (h >>> 0).toString(36)
 }
+
+/**
+ * Popularité de chaque leader d'après les résumés Egman de chaque tournoi :
+ * `entries` = joueurs inscrits avec ce leader, `topCut` = joueurs qualifiés en phase finale,
+ * `events` = tournois où il apparaît. Les leaders regroupés dans « Other » par Egman ne sont pas comptés.
+ * @returns {Record<string, {entries:number, topCut:number, events:number}>}
+ */
+export function extractLeaderStats(tournaments, { since = '' } = {}) {
+  const stats = {}
+  const get = (code) => (stats[code] ??= { entries: 0, topCut: 0, events: 0 })
+  const isCode = (c) => typeof c === 'string' && /^[A-Z]{1,4}\d{0,3}-\d{3}$/.test(c)
+  for (const t of tournaments ?? []) {
+    const date = String(t.start_date ?? '').slice(0, 10)
+    if (since && date && date < since) continue
+    const seen = new Set()
+    for (const b of t.leader_breakdown ?? []) {
+      if (!isCode(b?.deck_type)) continue
+      get(b.deck_type).entries += Number(b.count) || 0
+      seen.add(b.deck_type)
+    }
+    for (const b of t.top_cut_breakdown ?? []) {
+      if (!isCode(b?.deck_type)) continue
+      get(b.deck_type).topCut += Number(b.count) || 0
+      seen.add(b.deck_type)
+    }
+    for (const c of seen) get(c).events++
+  }
+  return stats
+}

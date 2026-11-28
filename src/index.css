@@ -166,3 +166,71 @@ textarea.input { width: 100%; resize: vertical; font-family: ui-monospace, Menlo
 .price { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .row-text a { text-decoration: underline dotted; }
 @media (max-width: 500px) { .topnav { gap: 0; padding-left: 0.4rem; padding-right: 0.4rem; } .topnav a { padding: 0.45rem 0.3rem; font-size: 0.82rem; } }
+
+/* Tournois */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.6rem; }
+.form-grid label, .dialog > label { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.form-grid .input, .leader-input .input { width: 100%; min-width: 0; }
+.leader-input { display: flex; align-items: center; gap: 0.4rem; min-width: 0; flex: 1; }
+.empty-dot { background: transparent; border: 1px dashed var(--line); }
+.rounds { display: flex; flex-direction: column; gap: 0.4rem; }
+.round-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.round-row .leader-input { flex: 1 1 220px; }
+.round-num { width: 1.8em; }
+.segmented button.on.res-W { color: var(--ok); }
+.segmented button.on.res-L { color: var(--low); }
+.btn.icon { padding: 0.4rem 0.65rem; }
+.push-right-auto { margin-right: auto; }
+h3 { margin: 0.5rem 0 0; font-weight: 600; }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.5rem; margin: 0.5rem 0; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 0.8rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.stat strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.wr-good { color: var(--ok); } .wr-bad { color: var(--low); } .wr-mid { color: var(--mid); }
+.tip { background: var(--panel-2); border-left: 3px solid var(--accent); padding: 0.5rem 0.8rem; border-radius: 6px; margin: 0.5rem 0; }
+.leader-head { display: flex; gap: 1rem; align-items: flex-start; margin-bottom: 1rem; }
+.leader-head .card-img { width: 140px; flex: none; border-radius: 8px; }
+.leader-effect { white-space: pre-line; font-size: 0.9rem; line-height: 1.4; }
+.show-sm { display: none; }
+@media (max-width: 500px) {
+  .show-sm { display: inline; }
+  .leader-head .card-img { width: 96px; }
+  .round-row .leader-input { flex-basis: 100%; }
+  .round-num { display: none; }
+}
+.row-button { width: 100%; border: 0; border-bottom: 1px solid var(--line); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.row-button:hover { background: var(--panel-2); }
+.link { color: var(--accent); text-decoration: underline; }
+@media (max-width: 500px) {
+  .stat-grid { grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }
+  .stat { padding: 0.45rem 0.5rem; }
+  .stat strong { font-size: 1.15rem; }
+  .stat .small { font-size: 0.72rem; }
+}
+
+/* Matchups mondiaux */
+.mu-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.mu-row { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(80px, 1fr) 3.2em 4.5em; gap: 0.6rem; align-items: center; padding: 0.45rem 0.7rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+.mu-row:last-child { border-bottom: 0; }
+.mu-row:hover { background: var(--panel-2); }
+.mu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-bar { position: relative; height: 10px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
+.mu-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+.mu-fill.good { background: var(--ok); } .mu-fill.bad { background: var(--low); } .mu-fill.mid { background: var(--mid); }
+.mu-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--text); opacity: 0.35; }
+.mu-wr { text-align: right; font-variant-numeric: tabular-nums; }
+.mu-n { text-align: right; font-variant-numeric: tabular-nums; }
+.wr-good { color: var(--ok); } .wr-mid { color: var(--mid); } .wr-bad { color: var(--low); }
+@media (max-width: 640px) {
+  .mu-row { grid-template-columns: auto minmax(0, 1fr) 3em 4em; row-gap: 0.25rem; }
+  .mu-bar { grid-column: 2 / -1; grid-row: 2; }
+  .mu-name code { display: none; }
+}
+.best-list { display: flex; flex-direction: column; gap: 0.4rem; }
+.best-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.7rem; }
+.place { font-weight: 800; color: var(--accent); min-width: 3.2em; }
+.input.mini { padding: 0.2rem 0.4rem; font-size: 14px; }
+.stat-grid.four { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 640px) { .stat-grid.four { grid-template-columns: repeat(2, 1fr); } }
+.sources { margin-top: 2rem; }
+.best-row .grow { flex: 1 1 55%; min-width: 0; }
+@media (max-width: 640px) { .best-row .row-text { flex-direction: column; } .best-row .btn { flex: 1; } }

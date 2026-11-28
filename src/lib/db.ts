@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { CollectionEntry, Deck } from './types'
+import type { CollectionEntry, Deck, Tournament } from './types'
 import type { ParsedLine } from './decklist'
 import { DB_NAME } from './channel'
 
@@ -11,12 +11,17 @@ import { DB_NAME } from './channel'
 class AppDB extends Dexie {
   collection!: Table<CollectionEntry, string>
   decks!: Table<Deck, string>
+  tournaments!: Table<Tournament, string>
 
   constructor() {
     super(DB_NAME)
     this.version(1).stores({
       collection: 'cardId, updatedAt',
       decks: 'id, updatedAt, name',
+    })
+    // v2 : suivi des tournois (victoires/défaites par leader). Ajout pur, rien à migrer.
+    this.version(2).stores({
+      tournaments: 'id, updatedAt, date, leader',
     })
   }
 }
@@ -65,6 +70,7 @@ export interface Backup {
   exportedAt: string
   collection: CollectionEntry[]
   decks: Deck[]
+  tournaments?: Tournament[]
 }
 
 export async function exportBackup(): Promise<Backup> {
@@ -74,13 +80,14 @@ export async function exportBackup(): Promise<Backup> {
     exportedAt: new Date().toISOString(),
     collection: await db.collection.toArray(),
     decks: await db.decks.toArray(),
+    tournaments: await db.tournaments.toArray(),
   }
 }
 
 /** Fusionne une sauvegarde : pour chaque ligne, la version la plus récente gagne. */
 export async function importBackup(data: Backup) {
   if (data?.app !== 'optcg-deckbuilder') throw new Error("Ce fichier n'est pas une sauvegarde de l'app.")
-  await db.transaction('rw', db.collection, db.decks, async () => {
+  await db.transaction('rw', db.collection, db.decks, db.tournaments, async () => {
     for (const c of data.collection) {
       const cur = await db.collection.get(c.cardId)
       if (!cur || cur.updatedAt < c.updatedAt) await db.collection.put(c)
@@ -88,6 +95,10 @@ export async function importBackup(data: Backup) {
     for (const d of data.decks) {
       const cur = await db.decks.get(d.id)
       if (!cur || cur.updatedAt < d.updatedAt) await db.decks.put(d)
+    }
+    for (const t of data.tournaments ?? []) {
+      const cur = await db.tournaments.get(t.id)
+      if (!cur || cur.updatedAt < t.updatedAt) await db.tournaments.put(t)
     }
   })
 }
@@ -120,4 +131,17 @@ export async function changeDeckCardQty(deckId: string, code: string, delta: num
 
 export async function setDeckLeader(deckId: string, leader: string | null) {
   await db.decks.update(deckId, { leader, updatedAt: Date.now() })
+}
+
+// ---- Tournois ----
+
+export async function saveTournament(t: Omit<Tournament, 'updatedAt' | 'createdAt' | 'id' | 'deletedAt'> & Partial<Pick<Tournament, 'id' | 'createdAt'>>) {
+  const now = Date.now()
+  const full: Tournament = { ...t, id: t.id ?? crypto.randomUUID(), createdAt: t.createdAt ?? now, updatedAt: now, deletedAt: null }
+  await db.tournaments.put(full)
+  return full.id
+}
+
+export async function deleteTournament(id: string) {
+  await db.tournaments.update(id, { deletedAt: Date.now(), updatedAt: Date.now() })
 }

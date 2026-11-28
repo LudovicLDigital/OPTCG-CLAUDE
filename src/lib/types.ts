@@ -55,3 +55,26 @@ export interface Deck extends Syncable {
   source?: string
   createdAt: number
 }
+
+/** Un match d'un tournoi : adversaire (leader), résultat, et si j'ai commencé ou non. */
+export interface Round {
+  opponent: string | null
+  result: 'W' | 'L' | 'D'
+  /** `first` = j'ai joué en premier ; `null` = non renseigné */
+  order: 'first' | 'second' | null
+}
+
+/** Un tournoi en boutique (ou en ligne) joué avec un leader. */
+export interface Tournament extends Syncable {
+  id: string
+  date: string // AAAA-MM-JJ
+  name: string
+  leader: string
+  deckId: string | null
+  rounds: Round[]
+  placement: number | null
+  players: number | null
+  notes: string
+  createdAt: number
+  deletedAt: number | null
+}

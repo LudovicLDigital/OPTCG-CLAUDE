@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { extractMetaDecks, parseEgmanDeckUrl } from './parse-meta.mjs'
+import { extractLeaderStats, extractMetaDecks, parseEgmanDeckUrl } from './parse-meta.mjs'
 
 const full = (leader) => `https://deckbuilder.egmanevents.com/?deck=${leader}:1,OP18-084:4,OP18-085:4,EB05-034:2,EB05-047:2,OP18-064:4,OP18-083:4,OP18-088:3,OP13-091:1,OP18-119:4,OP18-093:4,OP18-065:2,OP15-078:4,OP18-095:4,OP18-096:4,OP18-097:4&type=optcg`
 
@@ -37,5 +37,16 @@ describe('parse-meta', () => {
     expect(d.results.map((r) => [r.tournament, r.placement])).toEqual([['Cup A', 1], ['Cup B', 4]])
     expect(JSON.stringify(d)).not.toContain('player_name')
     expect(d.colors).toEqual(['Purple', 'Black'])
+  })
+  it('compte la popularité et le top cut de chaque leader', () => {
+    const t = [
+      { start_date: '2026-11-25', leader_breakdown: [{ count: 13, deck_type: 'OP17-049' }, { count: 22, deck_type: 'Other' }], top_cut_breakdown: [{ count: 2, deck_type: 'OP17-049' }, { count: 1, deck_type: 'OP09-042' }] },
+      { start_date: '2026-11-20', leader_breakdown: [{ count: 3, deck_type: 'OP17-049' }], top_cut_breakdown: [] },
+      { start_date: '2026-01-01', leader_breakdown: [{ count: 50, deck_type: 'OP17-049' }] },
+    ]
+    expect(extractLeaderStats(t, { since: '2026-10-01' })).toEqual({
+      'OP17-049': { entries: 16, topCut: 2, events: 2 },
+      'OP09-042': { entries: 0, topCut: 1, events: 1 },
+    })
   })
 })

@@ -65,9 +65,19 @@ jobs:
           path: prod/.image-cache
           key: card-images-${{ github.run_id }}
 
+      # Tournois Limitless déjà téléchargés (partagés par main et staging : l'API limite à 50 requêtes / 5 min)
+      - name: Restaurer le cache des tournois
+        uses: actions/cache/restore@v4
+        with:
+          path: limitless-cache
+          key: limitless-${{ github.run_id }}
+          restore-keys: limitless-
+
       # ---- App normale ----
       - name: Tester et construire (main)
         working-directory: prod
+        env:
+          LIMITLESS_CACHE: ${{ github.workspace }}/limitless-cache
         run: |
           npm test
           npm run data --if-present
@@ -79,6 +89,7 @@ jobs:
         working-directory: staging
         env:
           VITE_CHANNEL: staging
+          LIMITLESS_CACHE: ${{ github.workspace }}/limitless-cache
         run: |
           npm ci
           npm test
@@ -89,6 +100,13 @@ jobs:
           npm run build
           mkdir -p ../prod/dist/staging
           cp -r dist/. ../prod/dist/staging/
+
+      - name: Sauvegarder le cache des tournois
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: limitless-cache
+          key: limitless-${{ github.run_id }}
 
       - uses: actions/upload-pages-artifact@v3
         with:
