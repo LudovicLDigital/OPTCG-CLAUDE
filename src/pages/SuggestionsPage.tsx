@@ -1,0 +1,161 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import type { CardIndex } from '../lib/cards'
+import { COLORS, COLOR_FR } from '../lib/cards'
+import { deckCompletion, type Completion } from '../lib/completion'
+import { saveDeck } from '../lib/db'
+import { useCollection, usePref } from '../lib/hooks'
+import { useMetaDecks, type MetaDeck } from '../lib/meta'
+import { CardImage, ColorDot, ProgressBar } from '../components/CardView'
+
+interface Suggestion {
+  deck: MetaDeck
+  comp: Completion
+}
+
+export function SuggestionsPage({ index }: { index: CardIndex }) {
+  const { data, error } = useMetaDecks()
+  const { byCode } = useCollection()
+  const [threshold, setThreshold] = usePref('sugg.threshold', 50)
+  const [color, setColor] = usePref('sugg.color', '')
+  const [bestPerLeader, setBestPerLeader] = usePref('sugg.bestPerLeader', true)
+  const [open, setOpen] = useState<string | null>(null)
+
+  const all: Suggestion[] = useMemo(() => (data?.decks ?? []).map((deck) => ({ deck, comp: deckCompletion(deck, byCode) })), [data, byCode])
+
+  const shown = useMemo(() => {
+    let list = all.filter((s) => s.comp.percent >= threshold && (!color || colorsOf(s.deck, index).includes(color)))
+    list.sort((a, b) => b.comp.percent - a.comp.percent || (a.deck.results[0]?.placement ?? 99) - (b.deck.results[0]?.placement ?? 99))
+    if (bestPerLeader) {
+      const seen = new Set<string>()
+      list = list.filter((s) => (seen.has(s.deck.leader) ? false : (seen.add(s.deck.leader), true)))
+    }
+    return list
+  }, [all, threshold, color, bestPerLeader, index])
+
+  return (
+    <section>
+      <header className="page-head">
+        <div>
+          <h1>Suggestions</h1>
+          <p className="muted small">Decks du top 8 de tournois récents, triés selon ce que tu possèdes déjà.</p>
+        </div>
+      </header>
+
+      <div className="filters">
+        <label className="threshold">
+          <span>
+            Complétion minimale : <strong>{threshold}%</strong>
+          </span>
+          <input type="range" min={0} max={100} step={5} value={threshold} onChange={(e) => setThreshold(Number(e.target.value))} />
+        </label>
+        <select className="input" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Couleur">
+          <option value="">Toutes couleurs</option>
+          {COLORS.map((c) => (
+            <option key={c} value={c}>
+              {COLOR_FR[c]}
+            </option>
+          ))}
+        </select>
+        <label className="toggle">
+          <input type="checkbox" checked={bestPerLeader} onChange={(e) => setBestPerLeader(e.target.checked)} /> Meilleur deck par leader
+        </label>
+      </div>
+
+      {!data && !error && <p className="muted">Chargement des decks de tournoi…</p>}
+      {error && <p className="empty warn">Les decks de tournoi sont indisponibles pour le moment ({error}). Ils sont mis à jour chaque nuit.</p>}
+      {data && (
+        <p className="muted small">
+          {shown.length} deck{shown.length > 1 ? 's' : ''} sur {all.length} · tournois depuis le {fmtDate(data.since)} · source : Egman Deck Builder
+        </p>
+      )}
+      {data && !error && shown.length === 0 && all.length > 0 && <p className="empty">Aucun deck n'atteint {threshold}% avec ta collection. Baisse le seuil pour en voir plus.</p>}
+
+      <div className="sugg-list">
+        {shown.map((s) => (
+          <SuggestionCard key={s.deck.id} s={s} index={index} open={open === s.deck.id} onToggle={() => setOpen(open === s.deck.id ? null : s.deck.id)} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function SuggestionCard({ s, index, open, onToggle }: { s: Suggestion; index: CardIndex; open: boolean; onToggle: () => void }) {
+  const navigate = useNavigate()
+  const leader = index.byCode.get(s.deck.leader)
+  const best = s.deck.results[0]
+  const missingCopies = s.comp.missing.reduce((n, l) => n + l.missing, 0)
+
+  async function save() {
+    const id = await saveDeck({ name: `${leader?.name ?? s.deck.leader} (${best.tournament})`, leader: s.deck.leader, cards: s.deck.cards, source: s.deck.url })
+    navigate(`/decks/${id}`)
+  }
+
+  return (
+    <div className="sugg-card">
+      <button type="button" className="sugg-head" onClick={onToggle} aria-expanded={open}>
+        {leader ? <CardImage card={leader} className="deck-leader" /> : <div className="deck-leader placeholder">?</div>}
+        <div className="grow">
+          <strong>
+            {leader?.name ?? s.deck.leader} <ColorDot colors={colorsOf(s.deck, index)} />
+          </strong>
+          <div className="muted small">
+            {best.placement ? `${best.placement}${best.placement === 1 ? 'er' : 'e'}` : 'Top'} · {best.tournament}
+            {best.players ? ` (${best.players} joueurs)` : ''} · {fmtDate(best.date)}
+            {s.deck.results.length > 1 && ` · +${s.deck.results.length - 1} autre${s.deck.results.length > 2 ? 's' : ''} résultat${s.deck.results.length > 2 ? 's' : ''}`}
+          </div>
+          <div className="muted small">
+            {s.comp.owned}/{s.comp.needed} cartes · {missingCopies} manquante{missingCopies > 1 ? 's' : ''}
+          </div>
+          <ProgressBar percent={s.comp.percent} />
+        </div>
+        <span className="percent">{s.comp.percent}%</span>
+      </button>
+      {open && (
+        <div className="sugg-body">
+          {s.comp.missing.length > 0 ? (
+            <>
+              <p className="small">Il te manque :</p>
+              <div className="card-list">
+                {s.comp.missing.map((l) => {
+                  const c = index.byCode.get(l.code)
+                  return (
+                    <div className="list-row" key={l.code}>
+                      <ColorDot colors={c?.colors ?? []} />
+                      <code>{l.code}</code>
+                      <span className="grow row-name">{c?.name ?? 'carte inconnue'}</span>
+                      <span className="count none">×{l.missing}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </>
+          ) : (
+            <p className="small">Tu as toutes les cartes de ce deck.</p>
+          )}
+          <div className="row wrap">
+            <button type="button" className="btn primary" onClick={save}>
+              Enregistrer dans mes decks
+            </button>
+            <a className="btn ghost" href={s.deck.url} target="_blank" rel="noreferrer">
+              Voir sur Egman
+            </a>
+            {best.tournamentUrl && (
+              <a className="btn ghost" href={best.tournamentUrl} target="_blank" rel="noreferrer">
+                Résultats du tournoi
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function colorsOf(deck: MetaDeck, index: CardIndex) {
+  return deck.colors.length ? deck.colors : (index.byCode.get(deck.leader)?.colors ?? [])
+}
+
+function fmtDate(iso: string) {
+  return iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''
+}

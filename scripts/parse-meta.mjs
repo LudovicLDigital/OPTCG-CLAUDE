@@ -1,0 +1,69 @@
+// Transforme la liste de tournois Egman en decks « méta » compacts pour l'app.
+// Séparé du script réseau pour pouvoir le tester.
+
+/** Lit un lien Egman `…?deck=OP18-060:1,OP18-084:4,…` → { leader, cards } (le leader est la 1re carte). */
+export function parseEgmanDeckUrl(url) {
+  const m = String(url).match(/[?&]deck=([^&\s]+)/)
+  if (!m) return null
+  const parts = decodeURIComponent(m[1]).split(',')
+  const entries = []
+  for (const p of parts) {
+    const mm = p.trim().match(/^([A-Z]{1,4}\d{0,3}-\d{3})(?:_p\d+)?:(\d{1,2})$/i)
+    if (mm) entries.push([mm[1].toUpperCase(), Number(mm[2])])
+  }
+  if (!entries.length) return null
+  const [leader] = entries[0]
+  const cards = {}
+  for (const [code, qty] of entries.slice(1)) cards[code] = (cards[code] ?? 0) + qty
+  return { leader, cards }
+}
+
+const signature = (d) => `${d.leader}|${Object.entries(d.cards).sort().map(([c, q]) => `${c}:${q}`).join(',')}`
+
+/**
+ * @param tournaments réponse de /api/tournaments/optcg
+ * @param opts.since date ISO (AAAA-MM-JJ) : ignore les tournois plus anciens
+ * @param opts.maxPlacement garde les N premiers de chaque tournoi
+ */
+export function extractMetaDecks(tournaments, { since = '', maxPlacement = 8 } = {}) {
+  const byList = new Map()
+  for (const t of tournaments ?? []) {
+    const date = String(t.start_date ?? '').slice(0, 10)
+    if (since && date && date < since) continue
+    for (const r of t.tournament_results ?? []) {
+      if (!r || (r.placement ?? 99) > maxPlacement) continue
+      const url = Array.isArray(r.deck_list_url) ? r.deck_list_url[0] : r.deck_list_url
+      const deck = url && parseEgmanDeckUrl(url)
+      if (!deck) continue
+      const total = Object.values(deck.cards).reduce((s, n) => s + n, 0)
+      if (total < 40 || total > 60) continue // liste incomplète ou fantaisiste
+      const result = {
+        tournament: t.tournament_name ?? 'Tournoi',
+        date,
+        format: t.format ?? t.set_group ?? null,
+        players: t.player_count ?? null,
+        placement: r.placement ?? null,
+        tournamentUrl: typeof t.source === 'string' && /^https?:\/\//.test(t.source) ? t.source : null,
+      }
+      const key = signature(deck)
+      const prev = byList.get(key)
+      if (prev) {
+        prev.results.push(result)
+      } else {
+        byList.set(key, { id: key.length > 0 ? hash(key) : String(byList.size), leader: deck.leader, cards: deck.cards, colors: r.deck_colors ?? [], source: 'Egman', url, results: [result] })
+      }
+    }
+  }
+  const decks = [...byList.values()]
+  for (const d of decks) d.results.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (a.placement ?? 99) - (b.placement ?? 99))
+  // Les plus récents et les mieux classés d'abord
+  decks.sort((a, b) => (b.results[0].date ?? '').localeCompare(a.results[0].date ?? '') || (a.results[0].placement ?? 99) - (b.results[0].placement ?? 99))
+  return decks
+}
+
+/** Petit hash stable (djb2) pour identifier une liste. */
+function hash(s) {
+  let h = 5381
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0
+  return (h >>> 0).toString(36)
+}

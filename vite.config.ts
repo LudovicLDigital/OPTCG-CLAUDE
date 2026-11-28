@@ -37,7 +37,7 @@ export default defineConfig({
         runtimeCaching: [
           {
             // Base de cartes : on sert la copie locale tout de suite, et on la rafraîchit en arrière-plan.
-            urlPattern: /\/data\/cards\.json$/,
+            urlPattern: /\/data\/[^/]+\.json$/,
             handler: 'StaleWhileRevalidate',
             options: { cacheName: staging ? 'staging-cards-data' : 'cards-data' },
           },
