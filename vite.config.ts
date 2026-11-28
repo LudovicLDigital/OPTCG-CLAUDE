@@ -3,6 +3,9 @@ import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // base './' : l'app fonctionne quel que soit le sous-dossier (GitHub Pages sert /<nom-du-dépôt>/).
+// VITE_CHANNEL=staging construit la version de test, publiée sous /staging/.
+const staging = process.env.VITE_CHANNEL === 'staging'
+
 export default defineConfig({
   base: './',
   plugins: [
@@ -11,8 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'OPTCG Collection',
-        short_name: 'OPTCG',
+        name: staging ? 'OPTCG Collection (test)' : 'OPTCG Collection',
+        short_name: staging ? 'OPTCG test' : 'OPTCG',
         description: 'Collection et complétion de decks One Piece Card Game',
         lang: 'fr',
         theme_color: '#0f1115',
@@ -28,19 +31,22 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // L'app normale ne doit jamais répondre à la place de la version de test.
+        navigateFallbackDenylist: [/\/staging\//],
+        cacheId: staging ? 'optcg-staging' : 'optcg',
         runtimeCaching: [
           {
             // Base de cartes : on sert la copie locale tout de suite, et on la rafraîchit en arrière-plan.
             urlPattern: /\/data\/cards\.json$/,
             handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'cards-data' },
+            options: { cacheName: staging ? 'staging-cards-data' : 'cards-data' },
           },
           {
             // Images des cartes : téléchargées une fois, puis gardées pour l'usage hors ligne.
             urlPattern: /\/cards\/[^/]+\.webp$/,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'card-images',
+              cacheName: staging ? 'staging-card-images' : 'card-images',
               expiration: { maxEntries: 5000, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [0, 200] },
             },

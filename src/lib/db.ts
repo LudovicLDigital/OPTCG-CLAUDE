@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { CollectionEntry, Deck } from './types'
 import type { ParsedLine } from './decklist'
+import { DB_NAME } from './channel'
 
 /**
  * Base locale (IndexedDB, dans le navigateur). Rien ne sort de l'appareil.
@@ -12,7 +13,7 @@ class AppDB extends Dexie {
   decks!: Table<Deck, string>
 
   constructor() {
-    super('optcg-deckbuilder')
+    super(DB_NAME)
     this.version(1).stores({
       collection: 'cardId, updatedAt',
       decks: 'id, updatedAt, name',
