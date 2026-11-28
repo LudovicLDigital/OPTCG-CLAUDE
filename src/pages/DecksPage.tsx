@@ -21,9 +21,20 @@ export function DecksPage({ index }: { index: CardIndex }) {
           <h1>Decks</h1>
           <p className="muted small">La complétion compte chaque exemplaire, leader compris ; une parallèle compte comme la carte de base.</p>
         </div>
-        <button className="btn primary" onClick={() => setImporting(true)}>
-          Nouveau deck
-        </button>
+        <div className="row wrap">
+          <button
+            className="btn"
+            onClick={async () => {
+              const id = await saveDeck({ name: 'Nouveau deck', leader: null, cards: {} })
+              navigate(`/decks/${id}`)
+            }}
+          >
+            Deck vide
+          </button>
+          <button className="btn primary" onClick={() => setImporting(true)}>
+            Importer un deck
+          </button>
+        </div>
       </header>
 
       {decks && decks.length === 0 && <p className="empty">Aucun deck pour l'instant. Colle une decklist pour voir ce qu'il te manque.</p>}

@@ -104,3 +104,20 @@ export async function changeCodeQty(code: string, delta: 1 | -1) {
     if (target) await setQty(target.cardId, target.qty - 1)
   })
 }
+
+/** Ajoute ou retire des exemplaires d'une carte dans un deck (0 = retirée). Quatre exemplaires maximum par carte. */
+export async function changeDeckCardQty(deckId: string, code: string, delta: number) {
+  await db.transaction('rw', db.decks, async () => {
+    const deck = await db.decks.get(deckId)
+    if (!deck) return
+    const cards = { ...deck.cards }
+    const q = Math.max(0, Math.min(4, (cards[code] ?? 0) + delta))
+    if (q === 0) delete cards[code]
+    else cards[code] = q
+    await db.decks.update(deckId, { cards, updatedAt: Date.now() })
+  })
+}
+
+export async function setDeckLeader(deckId: string, leader: string | null) {
+  await db.decks.update(deckId, { leader, updatedAt: Date.now() })
+}
