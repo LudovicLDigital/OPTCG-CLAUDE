@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { db } from './db'
 import { countsByCode } from './completion'
 import { PREF_PREFIX } from './channel'
-import type { CardCounts, CollectionEntry, Deck } from './types'
+import type { CardCounts, CollectionEntry, Deck, Tournament } from './types'
 
 const EMPTY: CollectionEntry[] = []
 
@@ -44,4 +44,8 @@ export function usageByCode(decks: Deck[]): Map<string, Deck[]> {
     for (const c of codes) map.set(c, [...(map.get(c) ?? []), d])
   }
   return map
+}
+
+export function useTournaments(): Tournament[] | undefined {
+  return useLiveQuery(async () => (await db.tournaments.orderBy('date').reverse().toArray()).filter((t) => !t.deletedAt), [])
 }

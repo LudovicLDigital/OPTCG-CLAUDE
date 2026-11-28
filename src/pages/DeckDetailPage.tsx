@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import type { CardIndex } from '../lib/cards'
 import { CATEGORY_FR, CATEGORY_ORDER } from '../lib/cards'
@@ -63,6 +63,11 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
         <button className="btn primary" onClick={() => setAdding(true)}>
           {deck.leader ? 'Ajouter des cartes' : 'Choisir un leader'}
         </button>
+        {deck.leader && (
+          <Link className="btn" to={`/leader/${deck.leader}`}>
+            Fiche du leader
+          </Link>
+        )}
         <button className="btn" onClick={() => copy(deckText(), 'Decklist')}>
           Copier la decklist
         </button>

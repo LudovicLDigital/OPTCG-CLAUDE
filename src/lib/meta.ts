@@ -26,6 +26,8 @@ export interface MetaData {
   since: string
   source: string
   error: string | null
+  /** Popularité par leader sur la période (absent des anciens fichiers) */
+  leaders?: Record<string, { entries: number; topCut: number; events: number }>
   decks: MetaDeck[]
 }
 
