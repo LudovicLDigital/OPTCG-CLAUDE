@@ -6,6 +6,7 @@ import { DecksPage } from './pages/DecksPage'
 import { DeckDetailPage } from './pages/DeckDetailPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SuggestionsPage } from './pages/SuggestionsPage'
+import { ValuePage } from './pages/ValuePage'
 
 // HashRouter (URLs en #/decks) : fonctionne tel quel sur GitHub Pages et hors ligne, sans réécriture côté serveur.
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
         <NavLink to="/collection">Collection</NavLink>
         <NavLink to="/decks">Decks</NavLink>
         <NavLink to="/suggestions">Suggestions</NavLink>
+        <NavLink to="/valeur">Valeur</NavLink>
         <NavLink to="/reglages">Réglages</NavLink>
       </nav>
       <main>
@@ -34,6 +36,7 @@ export default function App() {
             <Route path="/decks" element={<DecksPage index={index} />} />
             <Route path="/decks/:id" element={<DeckDetailPage index={index} />} />
             <Route path="/suggestions" element={<SuggestionsPage index={index} />} />
+            <Route path="/valeur" element={<ValuePage index={index} />} />
             <Route path="/reglages" element={<SettingsPage index={index} />} />
             <Route path="*" element={<Navigate to="/decks" replace />} />
           </Routes>

@@ -13,8 +13,10 @@
     "test": "vitest run",
     "images": "node scripts/fetch-images.mjs",
     "meta": "node scripts/fetch-meta.mjs",
-    "data": "npm run meta",
-    "meta:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-meta.json','public/data/meta-decks.json')\""
+    "data": "npm run meta && npm run prices",
+    "meta:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-meta.json','public/data/meta-decks.json')\"",
+    "prices": "node scripts/fetch-prices.mjs",
+    "prices:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-prices.json','public/data/prices.json')\""
   },
   "dependencies": {
     "dexie": "^4.4.7",

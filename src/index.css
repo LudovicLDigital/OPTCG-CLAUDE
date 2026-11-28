@@ -159,3 +159,10 @@ textarea.input { width: 100%; resize: vertical; font-family: ui-monospace, Menlo
 
 .set-completion { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.7rem 0.8rem; margin: 0.5rem 0; display: flex; flex-direction: column; gap: 0.3rem; }
 .set-completion .row { margin: 0; flex-wrap: wrap; }
+
+.value-summary { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: space-between; align-items: flex-end; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 1rem; margin-bottom: 0.75rem; }
+.value-summary > div { display: flex; flex-direction: column; gap: 0.15rem; }
+.value-total { font-size: 2rem; font-variant-numeric: tabular-nums; color: var(--accent); }
+.price { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-text a { text-decoration: underline dotted; }
+@media (max-width: 500px) { .topnav { gap: 0; padding-left: 0.4rem; padding-right: 0.4rem; } .topnav a { padding: 0.45rem 0.3rem; font-size: 0.82rem; } }

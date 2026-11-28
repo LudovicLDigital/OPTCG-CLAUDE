@@ -20,6 +20,7 @@ Les données ne sont pas partagées entre appareils (pas encore de synchro) : ut
   `1xEB05-010` · `4x OP01-001 Luffy` · `4 OP01-001` · `OP01-001 x4` · `OP01-001:4` · liens Egman `…?deck=OP18-060:1,OP18-084:4` · liens de partage OPlayTCG `oplaytcg.com/deck-builder?d=…` · parallèles `OP01-001_p1`.
 - **Decks** : création à partir d'une liste ou d'un deck vide, ajout de cartes par recherche (filtrée sur les couleurs du leader, 4 exemplaires max), leader détecté automatiquement, complétion par exemplaire (leader compris, une parallèle compte comme la carte de base), cartes manquantes, pastille « ! » si la carte est aussi dans un autre deck (rouge si tu n'en as pas assez pour tous).
 - **Suggestions** : decks du top 8 des tournois des 60 derniers jours (source : Egman Deck Builder, mis à jour chaque nuit), triés par complétion avec ta collection ; seuil réglable, filtre couleur, enregistrement en un clic dans tes decks.
+- **Valeur** : valeur de la collection au prix Cardmarket (euros, mis à jour chaque nuit), filtre par extension, tri par valeur totale ou prix unitaire.
 - **Export** : decklist au format simulateur (`4xOP01-001`) et liste des manquantes au format Wants de Cardmarket.
 - **Sauvegarde** : export et import d'un fichier JSON, fusionné par date de modification.
 
@@ -42,7 +43,7 @@ Chaque ligne stockée porte `updatedAt`, et les decks ont un identifiant unique 
 
 ```bash
 npm install
-npm run cards:sample && npm run meta:sample   # petit jeu de cartes et de decks de test (ou `npm run cards` pour la vraie base, ~2 min)
+npm run cards:sample && npm run meta:sample && npm run prices:sample   # petit jeu de cartes et de decks de test (ou `npm run cards` pour la vraie base, ~2 min)
 npm run dev            # http://localhost:5173
 npm test
 npm run build
@@ -54,6 +55,7 @@ npm run build
 scripts/fetch-cards.mjs     récupère la liste officielle → public/data/cards.json
 scripts/parse-cardlist.mjs  analyse le HTML du site officiel (testé)
 scripts/fetch-meta.mjs      decks des tournois récents (Egman) → public/data/meta-decks.json
+scripts/fetch-prices.mjs    guide des prix public Cardmarket → public/data/prices.json
 src/lib/decklist.ts         lecture des formats de decklist, exports simulateur / Cardmarket
 src/lib/completion.ts       calcul de complétion
 src/lib/db.ts               base locale, sauvegarde
