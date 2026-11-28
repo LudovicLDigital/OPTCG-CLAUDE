@@ -63,3 +63,17 @@ src/pages/                  écrans Collection, Decks, Détail d'un deck, Régla
 
 - Cartes et images : [liste officielle des cartes](https://en.onepiece-cardgame.com/cardlist/) (Bandai). Les images sont chargées depuis le site officiel puis gardées en cache sur l'appareil.
 - Application personnelle non officielle. ONE PIECE CARD GAME, les noms, textes et images des cartes appartiennent à Eiichiro Oda / Shueisha / Toei Animation / Bandai.
+
+## Versions et nouveautés
+
+| Branche | URL | Rôle |
+| --- | --- | --- |
+| `main` | https://ludovicldigital.github.io/OPTCG-CLAUDE/ | L'app que tu utilises. Ne change qu'à la fusion d'une PR. |
+| `staging` | https://ludovicldigital.github.io/OPTCG-CLAUDE/staging/ | Version de test, avec un bandeau violet et une base de données séparée. |
+
+Pour chaque nouveauté :
+1. Développement sur une branche `feature/…` et ouverture d'une **pull request** vers `main`.
+2. La branche est copiée sur `staging` : la nouveauté est testable sur l'URL de test, sans toucher à ta vraie collection.
+3. Si tout va bien, tu fusionnes la PR : l'app normale est mise à jour quelques minutes plus tard.
+
+La version de test a sa propre base locale : pour y tester avec tes cartes, exporte une sauvegarde depuis l'app normale (Réglages) et importe-la dans la version de test.

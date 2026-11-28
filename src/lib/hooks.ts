@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db } from './db'
 import { countsByCode } from './completion'
+import { PREF_PREFIX } from './channel'
 import type { CardCounts, CollectionEntry, Deck } from './types'
 
 const EMPTY: CollectionEntry[] = []
@@ -23,14 +24,14 @@ export function useDecks(): Deck[] | undefined {
 export function usePref<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
     try {
-      const raw = localStorage.getItem(`pref:${key}`)
+      const raw = localStorage.getItem(`${PREF_PREFIX}${key}`)
       return raw == null ? initial : (JSON.parse(raw) as T)
     } catch {
       return initial
     }
   })
   useEffect(() => {
-    localStorage.setItem(`pref:${key}`, JSON.stringify(value))
+    localStorage.setItem(`${PREF_PREFIX}${key}`, JSON.stringify(value))
   }, [key, value])
   return [value, setValue] as const
 }

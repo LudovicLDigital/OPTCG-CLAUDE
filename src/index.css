@@ -135,3 +135,7 @@ textarea.input { width: 100%; resize: vertical; font-family: ui-monospace, Menlo
   .list-row { gap: 0.5rem; padding: 0.45rem 0.6rem; }
   .card-list .list-row code { min-width: 0; font-size: 0.75rem; }
 }
+
+.staging-banner { background: #7a2fb8; color: #fff; text-align: center; font-size: 0.8rem; padding: calc(env(safe-area-inset-top) + 0.3rem) 0.5rem 0.3rem; }
+.staging-banner a { text-decoration: underline; }
+.staging-banner + .topnav { padding-top: 0.5rem; }

@@ -1,5 +1,6 @@
 import { HashRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { useCards } from './lib/cards'
+import { IS_STAGING } from './lib/channel'
 import { CollectionPage } from './pages/CollectionPage'
 import { DecksPage } from './pages/DecksPage'
 import { DeckDetailPage } from './pages/DeckDetailPage'
@@ -11,6 +12,11 @@ export default function App() {
 
   return (
     <HashRouter>
+      {IS_STAGING && (
+        <div className="staging-banner">
+          Version de test · données séparées de ta vraie collection · <a href="../">ouvrir l'app normale</a>
+        </div>
+      )}
       <nav className="topnav">
         <span className="brand">OPTCG Collection</span>
         <NavLink to="/collection">Collection</NavLink>

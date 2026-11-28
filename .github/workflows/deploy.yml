@@ -1,5 +1,8 @@
-# Construit l'app avec une base de cartes fraîche et la publie sur GitHub Pages.
-# Se lance à chaque push sur main, chaque nuit (nouvelles cartes), ou à la main depuis l'onglet Actions.
+# Publie deux versions de l'app sur GitHub Pages :
+#   - branche main     → https://ludovicldigital.github.io/OPTCG-CLAUDE/          (l'app que tu utilises)
+#   - branche staging  → https://ludovicldigital.github.io/OPTCG-CLAUDE/staging/  (version de test)
+# Se lance à chaque push sur main, chaque nuit (nouvelles cartes), à la main, ou via staging.yml
+# quand la branche staging change (GitHub Pages n'accepte de publier que depuis main).
 name: Déploiement
 
 on:
@@ -16,40 +19,80 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - name: Récupérer main (app normale)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: prod
+      - name: Récupérer staging (version de test)
+        id: staging
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: staging
+          path: staging
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
+
+      # ---- Données communes (cartes + images), calculées une seule fois ----
+      - name: Installer (main)
+        working-directory: prod
+        run: npm ci
       - name: Récupérer la base de cartes officielle
+        working-directory: prod
         run: npm run cards
       - name: Restaurer les images déjà téléchargées
         uses: actions/cache/restore@v4
         with:
-          path: .image-cache
+          path: prod/.image-cache
           key: card-images-${{ github.run_id }}
           restore-keys: card-images-
       - name: Copier les images des cartes (nouvelles seulement)
+        working-directory: prod
         run: npm run images
       - name: Sauvegarder le cache d'images
         if: always()
         uses: actions/cache/save@v4
         with:
-          path: .image-cache
+          path: prod/.image-cache
           key: card-images-${{ github.run_id }}
-      - run: npm run build
+
+      # ---- App normale ----
+      - name: Tester et construire (main)
+        working-directory: prod
+        run: |
+          npm test
+          npm run data --if-present
+          npm run build
+
+      # ---- Version de test ----
+      - name: Tester et construire (staging)
+        if: steps.staging.outcome == 'success'
+        working-directory: staging
+        env:
+          VITE_CHANNEL: staging
+        run: |
+          npm ci
+          npm test
+          mkdir -p public/data public/cards
+          cp ../prod/public/data/cards.json public/data/
+          cp -r ../prod/public/cards/. public/cards/
+          npm run data --if-present
+          npm run build
+          mkdir -p ../prod/dist/staging
+          cp -r dist/. ../prod/dist/staging/
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: prod/dist
 
   deploy:
     needs: build
