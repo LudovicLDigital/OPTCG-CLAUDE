@@ -8,7 +8,7 @@ import { changeCodeQty, db, deleteDeck, saveDeck } from '../lib/db'
 import { formatCardmarketWants, formatDecklist } from '../lib/decklist'
 import { useCollection, useDecks, usePref, usageByCode } from '../lib/hooks'
 import type { Deck } from '../lib/types'
-import { CardImage, ColorDot, ProgressBar, QtyStepper } from '../components/CardView'
+import { CardImage, CardName, ColorDot, ProgressBar, QtyStepper } from '../components/CardView'
 import { ImportDialog } from '../components/ImportDialog'
 import { AddCardDialog } from '../components/AddCardDialog'
 import { entriesToDeck } from '../lib/deck'
@@ -174,7 +174,7 @@ function DeckLine({ line, index, view, sharedWith, ownedTotal }: { line: Complet
     <div className="list-row">
       <ColorDot colors={card?.colors ?? []} />
       <code>{line.code}</code>
-      <span className="grow row-name">{card?.name ?? <em className="muted">carte inconnue</em>}</span>
+      <span className="grow row-name">{card ? <CardName card={card} /> : <em className="muted">carte inconnue</em>}</span>
       {shared}
       {sharedWith.length > 0 && <span className={`muted small ${open ? '' : 'hide-sm'}`}>{sharedWith.map((d) => d.name).join(', ')}</span>}
       {count}

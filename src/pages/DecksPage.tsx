@@ -45,7 +45,7 @@ export function DecksPage({ index }: { index: CardIndex }) {
           const leader = d.leader ? index.byCode.get(d.leader) : undefined
           return (
             <Link key={d.id} to={`/decks/${d.id}`} className="deck-card">
-              {leader ? <CardImage card={leader} className="deck-leader" /> : <div className="deck-leader placeholder">?</div>}
+              {leader ? <CardImage card={leader} className="deck-leader" zoom={false} /> : <div className="deck-leader placeholder">?</div>}
               <div className="grow">
                 <strong>{d.name}</strong>
                 <div className="muted small">

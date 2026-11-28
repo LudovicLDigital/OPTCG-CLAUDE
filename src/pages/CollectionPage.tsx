@@ -4,7 +4,7 @@ import { CATEGORY_FR, CATEGORY_ORDER, COLORS, COLOR_FR } from '../lib/cards'
 import { changeQty, importToCollection } from '../lib/db'
 import { useCollection, usePref } from '../lib/hooks'
 import type { Card } from '../lib/types'
-import { CardImage, ColorDot, CardMeta, ProgressBar, QtyStepper } from '../components/CardView'
+import { CardImage, CardName, ColorDot, CardMeta, ProgressBar, QtyStepper } from '../components/CardView'
 import { setCompletion, setMissingLines, surplus } from '../lib/setCompletion'
 import { formatCardmarketWants } from '../lib/decklist'
 import { euros, usePrices } from '../lib/prices'
@@ -239,7 +239,7 @@ function CollectionItem({ card, view, qty, totalForCode, showVariants, extraCoun
         <code>{card.code}</code>
         <div className="grow row-text">
           <span className="row-name">
-            {card.name} {card.variant > 0 && <span className="badge">{variantLabel(card)}</span>} {extra}
+            <CardName card={card} /> {card.variant > 0 && <span className="badge">{variantLabel(card)}</span>} {extra}
           </span>
           <CardMeta card={card} />
         </div>
