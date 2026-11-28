@@ -18,7 +18,7 @@ Les données ne sont pas partagées entre appareils (pas encore de synchro) : ut
 - **Collection** : recherche par nom, code ou type ; filtres couleur, extension, catégorie ; boutons +/− ; affichage grille d'images ou liste compacte ; parallèles affichables.
 - **Import texte** (collection ou deck), une carte par ligne ou séparée par des virgules :
   `1xEB05-010` · `4x OP01-001 Luffy` · `4 OP01-001` · `OP01-001 x4` · `OP01-001:4` · liens Egman `…?deck=OP18-060:1,OP18-084:4` · liens de partage OPlayTCG `oplaytcg.com/deck-builder?d=…` · parallèles `OP01-001_p1`.
-- **Decks** : leader détecté automatiquement, complétion par exemplaire (leader compris, une parallèle compte comme la carte de base), cartes manquantes, pastille « ! » si la carte est aussi dans un autre deck (rouge si tu n'en as pas assez pour tous).
+- **Decks** : création à partir d'une liste ou d'un deck vide, ajout de cartes par recherche (filtrée sur les couleurs du leader, 4 exemplaires max), leader détecté automatiquement, complétion par exemplaire (leader compris, une parallèle compte comme la carte de base), cartes manquantes, pastille « ! » si la carte est aussi dans un autre deck (rouge si tu n'en as pas assez pour tous).
 - **Export** : decklist au format simulateur (`4xOP01-001`) et liste des manquantes au format Wants de Cardmarket.
 - **Sauvegarde** : export et import d'un fichier JSON, fusionné par date de modification.
 

@@ -10,6 +10,7 @@ import { useCollection, useDecks, usePref, usageByCode } from '../lib/hooks'
 import type { Deck } from '../lib/types'
 import { CardImage, ColorDot, ProgressBar, QtyStepper } from '../components/CardView'
 import { ImportDialog } from '../components/ImportDialog'
+import { AddCardDialog } from '../components/AddCardDialog'
 import { entriesToDeck } from '../lib/deck'
 
 export function DeckDetailPage({ index }: { index: CardIndex }) {
@@ -19,6 +20,7 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
   const { byCode } = useCollection()
   const [view, setView] = usePref<'grid' | 'list'>('deck.view', 'list')
   const [editing, setEditing] = useState(false)
+  const [adding, setAdding] = useState(false)
   const [toast, setToast] = useState('')
   const navigate = useNavigate()
 
@@ -58,6 +60,9 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
       </header>
 
       <div className="row wrap">
+        <button className="btn primary" onClick={() => setAdding(true)}>
+          {deck.leader ? 'Ajouter des cartes' : 'Choisir un leader'}
+        </button>
         <button className="btn" onClick={() => copy(deckText(), 'Decklist')}>
           Copier la decklist
         </button>
@@ -107,6 +112,8 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
       ))}
 
       {toast && <div className="toast">{toast}</div>}
+
+      {adding && <AddCardDialog deck={deck} index={index} owned={byCode} onClose={() => setAdding(false)} />}
 
       {editing && (
         <ImportDialog

@@ -36,14 +36,14 @@ export function CardMeta({ card }: { card: Card }) {
   return <span className="muted small">{bits.join(' · ')}</span>
 }
 
-export function QtyStepper({ qty, onChange, label }: { qty: number; onChange: (delta: number) => void; label: string }) {
+export function QtyStepper({ qty, onChange, label, max }: { qty: number; onChange: (delta: number) => void; label: string; max?: number }) {
   return (
     <div className="stepper" role="group" aria-label={label}>
       <button type="button" onClick={() => onChange(-1)} disabled={qty <= 0} aria-label="Retirer un exemplaire">
         −
       </button>
       <span className={qty ? 'qty' : 'qty zero'}>{qty}</span>
-      <button type="button" onClick={() => onChange(1)} aria-label="Ajouter un exemplaire">
+      <button type="button" onClick={() => onChange(1)} disabled={max != null && qty >= max} aria-label="Ajouter un exemplaire">
         +
       </button>
     </div>
