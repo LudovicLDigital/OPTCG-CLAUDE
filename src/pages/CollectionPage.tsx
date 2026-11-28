@@ -4,7 +4,8 @@ import { CATEGORY_FR, CATEGORY_ORDER, COLORS, COLOR_FR } from '../lib/cards'
 import { changeQty, importToCollection } from '../lib/db'
 import { useCollection, usePref } from '../lib/hooks'
 import type { Card } from '../lib/types'
-import { CardImage, ColorDot, CardMeta, QtyStepper } from '../components/CardView'
+import { CardImage, ColorDot, CardMeta, ProgressBar, QtyStepper } from '../components/CardView'
+import { setCompletion } from '../lib/setCompletion'
 import { variantLabel } from '../lib/deck'
 import { ImportDialog } from '../components/ImportDialog'
 
@@ -18,6 +19,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
   const [set, setSet] = usePref<string>('col.set', '')
   const [category, setCategory] = usePref<string>('col.category', '')
   const [ownedOnly, setOwnedOnly] = usePref('col.owned', false)
+  const [missingOnly, setMissingOnly] = useState(false)
   const [showVariants, setShowVariants] = usePref('col.variants', false)
   const [view, setView] = usePref<'grid' | 'list'>('col.view', 'grid')
   const [limit, setLimit] = useState(PAGE)
@@ -31,11 +33,15 @@ export function CollectionPage({ index }: { index: CardIndex }) {
       if (color && !c.colors.includes(color)) return false
       if (set && c.set !== set) return false
       if (category && c.category !== category) return false
-      if (ownedOnly && !(showVariants ? byId[c.id] : byCode[c.code])) return false
+      const has = showVariants ? byId[c.id] : byCode[c.code]
+      if (ownedOnly && !has) return false
+      if (missingOnly && has) return false
       if (q && !`${c.code} ${c.name} ${c.types.join(' ')}`.toLowerCase().includes(q)) return false
       return true
     })
-  }, [index, showVariants, color, set, category, ownedOnly, q, byId, byCode])
+  }, [index, showVariants, color, set, category, ownedOnly, missingOnly, q, byId, byCode])
+
+  const setComp = useMemo(() => (set ? setCompletion(index.all, set, byCode, byId, showVariants) : null), [set, index, byCode, byId, showVariants])
 
   const totalCopies = entries.reduce((s, e) => s + e.qty, 0)
   const distinct = Object.keys(byCode).length
@@ -93,6 +99,26 @@ export function CollectionPage({ index }: { index: CardIndex }) {
           </button>
         </div>
       </div>
+
+      {setComp && (
+        <div className="set-completion">
+          <div className="row between">
+            <strong>
+              {set} : {setComp.percent}%
+            </strong>
+            <span className="muted small">
+              {setComp.owned}/{setComp.total} {showVariants ? 'versions' : 'cartes'} · {setComp.missing} manquante{setComp.missing > 1 ? 's' : ''}
+            </span>
+          </div>
+          <ProgressBar percent={setComp.percent} />
+          <div className="row between">
+            <span className="muted small">Playsets (4 exemplaires, 1 pour les leaders) : {setComp.playsetPercent}%</span>
+            <label className="toggle">
+              <input type="checkbox" checked={missingOnly} onChange={(e) => setMissingOnly(e.target.checked)} /> Manquantes seulement
+            </label>
+          </div>
+        </div>
+      )}
 
       <p className="muted small">{filtered.length} résultats</p>
 
