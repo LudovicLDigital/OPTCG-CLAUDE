@@ -94,3 +94,28 @@ export function typicalList(cards: MetaCardStat[]): Record<string, number> {
   }
   return out
 }
+
+/** Cartes les plus jouées d'après les decklists Limitless d'un leader ({ code: [decks, exemplaires] }). */
+export function worldCardStats(cards: Record<string, [number, number]>, decklists: number): MetaCardStat[] {
+  const out = Object.entries(cards).map(([code, [n, copies]]) => ({ code, share: Math.round((n / Math.max(1, decklists)) * 100), avg: Math.round((copies / n) * 10) / 10 }))
+  return out.sort((a, b) => b.share - a.share || b.avg - a.avg || a.code.localeCompare(b.code))
+}
+
+export interface WorldMatchup {
+  opponent: string
+  w: number
+  l: number
+  t: number
+  /** matchs décidés (hors nuls) */
+  games: number
+  winRate: number
+}
+
+/** Matchups du meilleur au pire ; les miroirs sont exclus. */
+export function worldMatchups(matchups: Record<string, [number, number, number]>, self: string): WorldMatchup[] {
+  return Object.entries(matchups)
+    .filter(([opp]) => opp !== self)
+    .map(([opponent, [w, l, t]]) => ({ opponent, w, l, t, games: w + l, winRate: w + l ? Math.round((w / (w + l)) * 100) : 0 }))
+    .filter((m) => m.games > 0)
+    .sort((a, b) => b.winRate - a.winRate || b.games - a.games)
+}

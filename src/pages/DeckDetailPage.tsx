@@ -65,7 +65,7 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
         </button>
         {deck.leader && (
           <Link className="btn" to={`/leader/${deck.leader}`}>
-            Fiche du leader
+            Stats du leader
           </Link>
         )}
         <button className="btn" onClick={() => copy(deckText(), 'Decklist')}>

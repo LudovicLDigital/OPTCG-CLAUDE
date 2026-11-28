@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { CardIndex } from '../lib/cards'
-import { recordText, type Matchup, type Record3 } from '../lib/stats'
+import { recordText, type Matchup, type Record3, type WorldMatchup } from '../lib/stats'
 import { ColorDot } from './CardView'
 
 export function WinRate({ r }: { r: Record3 }) {
@@ -50,6 +50,37 @@ export function MatchupList({ matchups, index }: { matchups: Matchup[]; index: C
             <strong className="price">
               <WinRate r={m} />
             </strong>
+          </Link>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Matchups mondiaux en barres : vert si favorable, rouge si défavorable, avec la taille d'échantillon. */
+export function WorldMatchupBars({ matchups, index, min }: { matchups: WorldMatchup[]; index: CardIndex; min: number }) {
+  const shown = matchups.filter((m) => m.games >= min)
+  if (!shown.length) return <p className="muted small">Pas assez de matchs enregistrés (au moins {min} par adversaire).</p>
+  return (
+    <div className="mu-list">
+      {shown.map((m) => {
+        const c = index.byCode.get(m.opponent)
+        const tone = m.winRate >= 55 ? 'good' : m.winRate <= 45 ? 'bad' : 'mid'
+        return (
+          <Link key={m.opponent} to={`/leader/${m.opponent}`} className="mu-row">
+            <ColorDot colors={c?.colors ?? []} />
+            <span className="mu-name">
+              {c?.name ?? m.opponent} <code>{m.opponent}</code>
+            </span>
+            <span className="mu-bar" aria-hidden="true">
+              <span className={`mu-fill ${tone}`} style={{ width: `${m.winRate}%` }} />
+              <span className="mu-mid" />
+            </span>
+            <strong className={`mu-wr wr-${tone}`}>{m.winRate}%</strong>
+            <span className="muted small mu-n">
+              {m.w}-{m.l}
+              {m.t ? `-${m.t}` : ''}
+            </span>
           </Link>
         )
       })}

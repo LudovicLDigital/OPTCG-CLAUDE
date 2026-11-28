@@ -10,3 +10,7 @@ public/data/prices.json
 # Images copiées par `npm run images`
 .image-cache
 public/cards
+public/data/leader-stats.json
+public/data/cards-fr.json
+# Tournois Limitless déjà téléchargés (`npm run limitless`)
+.limitless-cache

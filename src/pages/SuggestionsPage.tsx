@@ -145,7 +145,7 @@ function SuggestionCard({ s, index, open, onToggle }: { s: Suggestion; index: Ca
               Enregistrer dans mes decks
             </button>
             <Link className="btn ghost" to={`/leader/${s.deck.leader}`}>
-              Fiche du leader
+              Stats du leader
             </Link>
             <a className="btn ghost" href={s.deck.url} target="_blank" rel="noreferrer">
               Voir sur Egman

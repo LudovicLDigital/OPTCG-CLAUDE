@@ -206,3 +206,31 @@ h3 { margin: 0.5rem 0 0; font-weight: 600; }
   .stat strong { font-size: 1.15rem; }
   .stat .small { font-size: 0.72rem; }
 }
+
+/* Matchups mondiaux */
+.mu-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.mu-row { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(80px, 1fr) 3.2em 4.5em; gap: 0.6rem; align-items: center; padding: 0.45rem 0.7rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+.mu-row:last-child { border-bottom: 0; }
+.mu-row:hover { background: var(--panel-2); }
+.mu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-bar { position: relative; height: 10px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
+.mu-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+.mu-fill.good { background: var(--ok); } .mu-fill.bad { background: var(--low); } .mu-fill.mid { background: var(--mid); }
+.mu-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--text); opacity: 0.35; }
+.mu-wr { text-align: right; font-variant-numeric: tabular-nums; }
+.mu-n { text-align: right; font-variant-numeric: tabular-nums; }
+.wr-good { color: var(--ok); } .wr-mid { color: var(--mid); } .wr-bad { color: var(--low); }
+@media (max-width: 640px) {
+  .mu-row { grid-template-columns: auto minmax(0, 1fr) 3em 4em; row-gap: 0.25rem; }
+  .mu-bar { grid-column: 2 / -1; grid-row: 2; }
+  .mu-name code { display: none; }
+}
+.best-list { display: flex; flex-direction: column; gap: 0.4rem; }
+.best-row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.7rem; }
+.place { font-weight: 800; color: var(--accent); min-width: 3.2em; }
+.input.mini { padding: 0.2rem 0.4rem; font-size: 14px; }
+.stat-grid.four { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 640px) { .stat-grid.four { grid-template-columns: repeat(2, 1fr); } }
+.sources { margin-top: 2rem; }
+.best-row .grow { flex: 1 1 55%; min-width: 0; }
+@media (max-width: 640px) { .best-row .row-text { flex-direction: column; } .best-row .btn { flex: 1; } }

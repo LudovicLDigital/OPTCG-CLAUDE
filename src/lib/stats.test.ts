@@ -46,3 +46,17 @@ describe('stats', () => {
     expect(typicalList(s.cards)).toEqual({ A: 4, B: 2 })
   })
 })
+
+describe('stats mondiales', () => {
+  it('convertit les cartes et les matchups Limitless', async () => {
+    const { worldCardStats, worldMatchups } = await import('./stats')
+    expect(worldCardStats({ A: [10, 40], B: [5, 10] }, 10)).toEqual([
+      { code: 'A', share: 100, avg: 4 },
+      { code: 'B', share: 50, avg: 2 },
+    ])
+    expect(worldMatchups({ X: [3, 1, 0], Y: [1, 3, 1], SELF: [2, 2, 0], Z: [0, 0, 2] }, 'SELF').map((m) => [m.opponent, m.winRate, m.games])).toEqual([
+      ['X', 75, 4],
+      ['Y', 25, 4],
+    ])
+  })
+})
