@@ -22,6 +22,12 @@ describe('parse-meta', () => {
     expect(parseEgmanDeckUrl('https://x/?deck=OP18-060:1,OP18-084:4,OP18-084_p1:1&type=optcg')).toEqual({ leader: 'OP18-060', cards: { 'OP18-084': 5 } })
     expect(parseEgmanDeckUrl('https://x/')).toBeNull()
   })
+  it("trouve le leader même quand il n'est pas en tête du lien", () => {
+    const url = 'https://x/?deck=OP18-087:4,OP18-060:1,OP18-084:4&type=optcg'
+    expect(parseEgmanDeckUrl(url, { leaderHint: 'OP18-060' })).toEqual({ leader: 'OP18-060', cards: { 'OP18-087': 4, 'OP18-084': 4 } })
+    expect(parseEgmanDeckUrl(url, { isLeader: (c) => c === 'OP18-060' }).leader).toBe('OP18-060')
+    expect(parseEgmanDeckUrl(url, { leaderHint: 'Other', isLeader: (c) => c === 'OP18-060' }).leader).toBe('OP18-060')
+  })
   it('garde le top 8 récent, dédoublonne les listes identiques, sans nom de joueur', () => {
     const decks = extractMetaDecks(tournaments, { since: '2026-10-01', maxPlacement: 8 })
     expect(decks).toHaveLength(1)

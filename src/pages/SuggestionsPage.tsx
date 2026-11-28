@@ -21,7 +21,14 @@ export function SuggestionsPage({ index }: { index: CardIndex }) {
   const [bestPerLeader, setBestPerLeader] = usePref('sugg.bestPerLeader', true)
   const [open, setOpen] = useState<string | null>(null)
 
-  const all: Suggestion[] = useMemo(() => (data?.decks ?? []).map((deck) => ({ deck, comp: deckCompletion(deck, byCode) })), [data, byCode])
+  const all: Suggestion[] = useMemo(
+    () =>
+      (data?.decks ?? []).map((raw) => {
+        const deck = fixLeader(raw, index)
+        return { deck, comp: deckCompletion(deck, byCode) }
+      }),
+    [data, byCode, index],
+  )
 
   const shown = useMemo(() => {
     let list = all.filter((s) => s.comp.percent >= threshold && (!color || colorsOf(s.deck, index).includes(color)))
@@ -150,6 +157,17 @@ function SuggestionCard({ s, index, open, onToggle }: { s: Suggestion; index: Ca
       )}
     </div>
   )
+}
+
+/** Filet de sécurité : si la carte notée comme leader n'en est pas un, on prend le leader présent dans la liste. */
+function fixLeader(deck: MetaDeck, index: CardIndex): MetaDeck {
+  if (index.byCode.get(deck.leader)?.category === 'Leader') return deck
+  const real = Object.keys(deck.cards).find((c) => index.byCode.get(c)?.category === 'Leader')
+  if (!real) return deck
+  const cards = { ...deck.cards, [deck.leader]: (deck.cards[deck.leader] ?? 0) + 1 }
+  if (cards[real] <= 1) delete cards[real]
+  else cards[real] -= 1
+  return { ...deck, leader: real, cards }
 }
 
 function colorsOf(deck: MetaDeck, index: CardIndex) {

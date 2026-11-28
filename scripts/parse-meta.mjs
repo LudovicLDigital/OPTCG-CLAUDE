@@ -1,8 +1,12 @@
 // Transforme la liste de tournois Egman en decks « méta » compacts pour l'app.
 // Séparé du script réseau pour pouvoir le tester.
 
-/** Lit un lien Egman `…?deck=OP18-060:1,OP18-084:4,…` → { leader, cards } (le leader est la 1re carte). */
-export function parseEgmanDeckUrl(url) {
+/**
+ * Lit un lien Egman `…?deck=OP18-060:1,OP18-084:4,…` → { leader, cards }.
+ * Le leader n'est pas toujours la première carte du lien : on prend `leaderHint` (le deck_type d'Egman)
+ * s'il fait partie de la liste, sinon la première carte que `isLeader` reconnaît, sinon la première carte.
+ */
+export function parseEgmanDeckUrl(url, { leaderHint = null, isLeader = () => false } = {}) {
   const m = String(url).match(/[?&]deck=([^&\s]+)/)
   if (!m) return null
   const parts = decodeURIComponent(m[1]).split(',')
@@ -12,9 +16,19 @@ export function parseEgmanDeckUrl(url) {
     if (mm) entries.push([mm[1].toUpperCase(), Number(mm[2])])
   }
   if (!entries.length) return null
-  const [leader] = entries[0]
+  const hint = typeof leaderHint === 'string' ? leaderHint.toUpperCase() : null
+  const leader = (hint && entries.find(([c]) => c === hint)?.[0]) ?? entries.find(([c]) => isLeader(c))?.[0] ?? entries[0][0]
   const cards = {}
-  for (const [code, qty] of entries.slice(1)) cards[code] = (cards[code] ?? 0) + qty
+  let leaderSkipped = false
+  for (const [code, qty] of entries) {
+    if (code === leader && !leaderSkipped) {
+      leaderSkipped = true
+      if (qty <= 1) continue
+      cards[code] = (cards[code] ?? 0) + qty - 1
+      continue
+    }
+    cards[code] = (cards[code] ?? 0) + qty
+  }
   return { leader, cards }
 }
 
@@ -24,8 +38,9 @@ const signature = (d) => `${d.leader}|${Object.entries(d.cards).sort().map(([c, 
  * @param tournaments réponse de /api/tournaments/optcg
  * @param opts.since date ISO (AAAA-MM-JJ) : ignore les tournois plus anciens
  * @param opts.maxPlacement garde les N premiers de chaque tournoi
+ * @param opts.isLeader (code) => booléen, d'après la base de cartes
  */
-export function extractMetaDecks(tournaments, { since = '', maxPlacement = 8 } = {}) {
+export function extractMetaDecks(tournaments, { since = '', maxPlacement = 8, isLeader = () => false } = {}) {
   const byList = new Map()
   for (const t of tournaments ?? []) {
     const date = String(t.start_date ?? '').slice(0, 10)
@@ -33,7 +48,7 @@ export function extractMetaDecks(tournaments, { since = '', maxPlacement = 8 } =
     for (const r of t.tournament_results ?? []) {
       if (!r || (r.placement ?? 99) > maxPlacement) continue
       const url = Array.isArray(r.deck_list_url) ? r.deck_list_url[0] : r.deck_list_url
-      const deck = url && parseEgmanDeckUrl(url)
+      const deck = url && parseEgmanDeckUrl(url, { leaderHint: r.deck_type, isLeader })
       if (!deck) continue
       const total = Object.values(deck.cards).reduce((s, n) => s + n, 0)
       if (total < 40 || total > 60) continue // liste incomplète ou fantaisiste
