@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { CATEGORY_FR, COLOR_FR } from '../lib/cards'
 import { CardViewerContext } from '../lib/cardViewer'
-import { changeQty } from '../lib/db'
+import { changeQty, setManualPrice } from '../lib/db'
 import { useCollection } from '../lib/hooks'
-import { cardmarketSearchUrl, euros, usePrices } from '../lib/prices'
+import { cardPrice, cardmarketSearchUrl, euros, parsePriceInput, usePrices } from '../lib/prices'
 import type { Card } from '../lib/types'
 import { useFrenchTexts } from '../lib/worldStats'
 import { CardImage, ColorDot, QtyStepper } from './CardView'
@@ -23,11 +23,11 @@ export function CardViewerProvider({ children }: { children: ReactNode }) {
 function CardDetailDialog({ card, onClose }: { card: Card; onClose: () => void }) {
   const { data: fr } = useFrenchTexts()
   const { data: prices } = usePrices()
-  const { byId, byCode } = useCollection()
+  const { byId, byCode, manualById } = useCollection()
   const [name, effect, trigger] = fr?.cards[card.code] ?? []
   const effectText = effect || card.effect
   const triggerText = trigger || card.trigger
-  const price = prices?.prices[card.id]
+  const price = cardPrice(card, prices, manualById)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -78,8 +78,21 @@ function CardDetailDialog({ card, onClose }: { card: Card; onClose: () => void }
               <QtyStepper qty={byId[card.id] ?? 0} label={`Exemplaires de ${card.name}`} onChange={(d) => changeQty(card.id, d)} />
               {(byCode[card.code] ?? 0) > (byId[card.id] ?? 0) && <span className="muted small">({byCode[card.code]} toutes versions)</span>}
             </div>
+            <div className="price-block">
+              <div className="row wrap">
+                <span className="muted small">Cardmarket</span>
+                {price.estimate != null ? (
+                  <span className="price">
+                    {euros(price.estimate)} <span className="muted small">tendance{price.low != null && ` · ${euros(price.low)} le plus bas`}</span>
+                  </span>
+                ) : (
+                  <span className="muted small">pas d'estimation</span>
+                )}
+              </div>
+              {/* La clé recrée le champ quand le prix enregistré change (chargement de la base, effacement…) */}
+              <ManualPrice key={`${card.id}:${price.manual}`} cardId={card.id} value={price.manual} />
+            </div>
             <div className="row wrap">
-              {price && <span className="price">{euros(price[0])} <span className="muted small">tendance</span></span>}
               <a className="btn ghost" href={cardmarketSearchUrl(card.code)} target="_blank" rel="noreferrer">
                 Cardmarket
               </a>
@@ -92,6 +105,44 @@ function CardDetailDialog({ card, onClose }: { card: Card; onClose: () => void }
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Saisie du prix manuel : enregistré en quittant le champ ou avec Entrée ; vide = effacé. */
+function ManualPrice({ cardId, value }: { cardId: string; value: number | null }) {
+  const [text, setText] = useState(value != null ? String(value).replace('.', ',') : '')
+  const [invalid, setInvalid] = useState(false)
+
+  function commit() {
+    const v = parsePriceInput(text)
+    if (v === undefined) return setInvalid(true)
+    setInvalid(false)
+    if (v !== value) void setManualPrice(cardId, v)
+  }
+
+  return (
+    <div className="row wrap">
+      <label className="muted small" htmlFor={`manual-${cardId}`}>
+        Mon prix
+      </label>
+      <input
+        id={`manual-${cardId}`}
+        className={`input price-input ${invalid ? 'invalid' : ''}`}
+        inputMode="decimal"
+        placeholder="ex. 10,50"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+      <span className="muted small">€</span>
+      {value != null && (
+        <button type="button" className="btn ghost" onClick={() => setManualPrice(cardId, null)}>
+          Effacer
+        </button>
+      )}
+      {invalid && <span className="small warn">Prix illisible</span>}
     </div>
   )
 }

@@ -255,3 +255,10 @@ h3 { margin: 0.5rem 0 0; font-weight: 600; }
 .link-button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted var(--line); text-underline-offset: 3px; }
 .sync-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.4rem; } .sync-box p { margin: 0; }
 .sync-form { display: flex; flex-direction: column; gap: 0.5rem; } .sync-form .row { margin: 0; }
+
+/* Prix manuel */
+.price-block { display: flex; flex-direction: column; gap: 0.35rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 0.7rem; }
+.price-block .row { margin: 0; }
+.price-input { width: 6.5rem; padding: 0.35rem 0.5rem; text-align: right; }
+.price-input.invalid { border-color: var(--low); }
+.badge.manual { border: 1px solid var(--accent); }

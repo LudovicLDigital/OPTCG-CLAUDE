@@ -12,9 +12,13 @@ const EMPTY: CollectionEntry[] = []
 export function useCollection() {
   const entries = useLiveQuery(() => db.collection.toArray(), [], EMPTY)
   const byId: Record<string, number> = {}
-  for (const e of entries) byId[e.cardId] = e.qty
+  const manualById: Record<string, number> = {}
+  for (const e of entries) {
+    byId[e.cardId] = e.qty
+    if (e.manualPrice != null) manualById[e.cardId] = e.manualPrice
+  }
   const byCode: CardCounts = countsByCode(entries)
-  return { entries, byId, byCode }
+  return { entries, byId, byCode, manualById }
 }
 
 export function useDecks(): Deck[] | undefined {

@@ -40,6 +40,8 @@ export interface Syncable {
 export interface CollectionEntry extends Syncable {
   cardId: string
   qty: number
+  /** Prix saisi à la main (euros), prioritaire sur l'estimation Cardmarket. Absent ou null = pas de prix manuel. */
+  manualPrice?: number | null
 }
 
 /** Quantités par code de carte (variante ignorée) : { 'OP01-001': 4 } */
