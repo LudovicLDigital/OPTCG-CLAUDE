@@ -5,7 +5,7 @@ import { CATEGORY_FR, COLOR_FR, type CardIndex } from '../lib/cards'
 import { CardViewerContext } from '../lib/cardViewer'
 import { changeQty, db, setManualPrice, swapDeckCard } from '../lib/db'
 import { useCollection, usePref } from '../lib/hooks'
-import { COST_RANGE_LABEL, findSubstitutes, useLeaderCardStats, type CostRange } from '../lib/substitutes'
+import { COST_RANGE_LABEL, COUNTER_RANGE_LABEL, findSubstitutes, useLeaderCardStats, type CostRange, type CounterRange } from '../lib/substitutes'
 import { cardPrice, cardmarketSearchUrl, euros, parsePriceInput, usePrices } from '../lib/prices'
 import type { Card } from '../lib/types'
 import { useFrenchTexts } from '../lib/worldStats'
@@ -157,11 +157,13 @@ function Substitutes({ card, deckId, index, byCode, onOpen }: { card: Card; deck
   const { cards: stats, loading } = useLeaderCardStats(deck?.leader ?? null)
   const { data: fr } = useFrenchTexts()
   const [range, setRange] = usePref<CostRange>('subs.cost', 'same')
+  const [counter, setCounter] = usePref<CounterRange>('subs.counter', 'higher')
   const inDeck = deck?.cards[card.code] ?? 0
   if (!deck || !inDeck) return null
 
-  const subs = findSubstitutes(card, stats, index, deck.cards, range)
-  const criteria = [CATEGORY_FR[card.category] ?? card.category, card.counter ? `contre +${card.counter}` : 'sans contre']
+  const subs = findSubstitutes(card, stats, index, deck.cards, range, counter)
+  const base = card.counter ? `contre +${card.counter}` : 'sans contre'
+  const criteria = [CATEGORY_FR[card.category] ?? card.category, counter === 'same' ? base : card.counter ? `${base} ou plus` : 'tout contre']
 
   async function swap(to: Card, qty: number) {
     const n = await swapDeckCard(deckId, card.code, to.code, qty)
@@ -171,12 +173,19 @@ function Substitutes({ card, deckId, index, byCode, onOpen }: { card: Card; deck
 
   return (
     <div className="subs">
-      <div className="row between wrap">
-        <strong className="small">Remplacer par</strong>
+      <strong className="small">Remplacer par</strong>
+      <div className="row wrap subs-filters">
         <div className="segmented" role="group" aria-label="Coût des remplaçantes">
           {(Object.keys(COST_RANGE_LABEL) as CostRange[]).map((r) => (
             <button key={r} type="button" className={range === r ? 'on' : ''} onClick={() => setRange(r)}>
               {COST_RANGE_LABEL[r]}
+            </button>
+          ))}
+        </div>
+        <div className="segmented" role="group" aria-label="Contre des remplaçantes">
+          {(Object.keys(COUNTER_RANGE_LABEL) as CounterRange[]).map((r) => (
+            <button key={r} type="button" className={counter === r ? 'on' : ''} onClick={() => setCounter(r)}>
+              {COUNTER_RANGE_LABEL[r]}
             </button>
           ))}
         </div>
@@ -192,7 +201,7 @@ function Substitutes({ card, deckId, index, byCode, onOpen }: { card: Card; deck
       ) : !stats.length ? (
         <p className="muted small">Pas encore de stats de tournoi pour ce leader.</p>
       ) : !subs.length ? (
-        <p className="muted small">Aucune carte jouée avec ce leader ne correspond.{range !== 'any' && ' Élargis le critère de coût.'}</p>
+        <p className="muted small">Aucune carte jouée avec ce leader ne correspond.{(range !== 'any' || counter === 'same') && ' Élargis les critères.'}</p>
       ) : (
         <div className="subs-list">
           {subs.map((s) => {
@@ -208,6 +217,7 @@ function Substitutes({ card, deckId, index, byCode, onOpen }: { card: Card; deck
                   <span className="muted small">
                     {s.card.code} · coût {s.card.cost ?? '—'}
                     {s.card.power != null && ` · ${s.card.power}`}
+                    {s.card.category === 'Character' && ` · ${s.card.counter ? `contre +${s.card.counter}` : 'sans contre'}`}
                   </span>
                   <span className="muted small">
                     {s.stat.share}% des decks · ×{s.stat.avg.toLocaleString('fr-FR')}

@@ -17,7 +17,16 @@ describe('cartes de remplacement', () => {
 
   it('élargit le coût à ±1 puis à tous les coûts, limité à 3', () => {
     expect(findSubstitutes(cards[0], stats, index, {}, 'near').map((s) => s.card.code)).toEqual(['B', 'C', 'G'])
-    expect(findSubstitutes(cards[0], stats, index, {}, 'any', 10).map((s) => s.card.code)).toEqual(['B', 'C', 'F', 'G', 'H'])
+    expect(findSubstitutes(cards[0], stats, index, {}, 'any', 'same', 10).map((s) => s.card.code)).toEqual(['B', 'C', 'F', 'G', 'H'])
+  })
+
+  it('accepte les counters supérieurs, jamais inférieurs', () => {
+    const brick = card('Z', 3, null)
+    const all = [...cards, brick]
+    const idx = { byCode: new Map(all.map((c) => [c.code, c])) }
+    expect(findSubstitutes(brick, stats, idx, {}, 'same')).toEqual([])
+    expect(findSubstitutes(brick, stats, idx, {}, 'same', 'higher').map((s) => s.card.code)).toEqual(['A', 'B', 'D'])
+    expect(findSubstitutes(cards[3], stats, index, {}, 'same', 'higher').map((s) => s.card.code)).toEqual([])
   })
 
   it('indique les exemplaires déjà dans le deck et écarte celles déjà à 4', () => {
