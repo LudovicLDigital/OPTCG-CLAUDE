@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import type { CardIndex } from '../lib/cards'
 import { CATEGORY_FR, CATEGORY_ORDER } from '../lib/cards'
 import { deckCompletion, type CompletionLine } from '../lib/completion'
-import { changeCodeQty, db, deleteDeck, saveDeck } from '../lib/db'
+import { changeCodeQty, db, deleteDeck, renameDeck, saveDeck } from '../lib/db'
 import { formatCardmarketWants, formatDecklist } from '../lib/decklist'
 import { useCollection, useDecks, usePref, usageByCode } from '../lib/hooks'
 import type { Deck } from '../lib/types'
@@ -52,7 +52,7 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
     <section>
       <header className="page-head">
         <div className="grow">
-          <input className="title-input" value={deck.name} aria-label="Nom du deck" onChange={(e) => db.decks.update(deck.id, { name: e.target.value, updatedAt: Date.now() })} />
+          <DeckTitle deck={deck} />
           <p className="muted small">
             {comp.owned}/{comp.needed} cartes possédées · {comp.missing.reduce((s, l) => s + l.missing, 0)} manquantes
             {comp.needed !== 51 && <span className="warn"> · le deck fait {comp.needed} cartes (51 attendues avec le leader)</span>}
@@ -139,6 +139,52 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
       )}
     </section>
     </DeckScopeContext.Provider>
+  )
+}
+
+/** Nom du deck avec un bouton « Renommer » : Entrée ou « OK » enregistre, Échap ou « Annuler » abandonne. */
+function DeckTitle({ deck }: { deck: Deck }) {
+  const [draft, setDraft] = useState<string | null>(null)
+
+  if (draft === null) {
+    return (
+      <div className="deck-title">
+        <h1>{deck.name}</h1>
+        <button type="button" className="btn ghost icon" title="Renommer le deck" aria-label="Renommer le deck" onClick={() => setDraft(deck.name)}>
+          ✏️
+        </button>
+      </div>
+    )
+  }
+
+  const save = async () => {
+    await renameDeck(deck.id, draft)
+    setDraft(null)
+  }
+  return (
+    <form
+      className="deck-title"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <input
+        className="input grow"
+        value={draft}
+        aria-label="Nom du deck"
+        autoFocus
+        onFocus={(e) => e.target.select()}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && setDraft(null)}
+      />
+      <button type="submit" className="btn primary" disabled={!draft.trim()}>
+        OK
+      </button>
+      <button type="button" className="btn ghost" onClick={() => setDraft(null)}>
+        Annuler
+      </button>
+    </form>
   )
 }
 
