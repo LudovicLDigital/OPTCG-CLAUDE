@@ -9,6 +9,11 @@ export type CostRange = 'same' | 'near' | 'any'
 
 export const COST_RANGE_LABEL: Record<CostRange, string> = { same: 'Même coût', near: 'Coût ±1', any: 'Tout coût' }
 
+/** Critère de counter : identique, ou identique ou supérieur (une carte sans counter peut céder sa place à une +1000). */
+export type CounterRange = 'same' | 'higher'
+
+export const COUNTER_RANGE_LABEL: Record<CounterRange, string> = { same: 'Même contre', higher: 'Contre ≥' }
+
 export interface Substitute {
   card: Card
   stat: MetaCardStat
@@ -18,16 +23,17 @@ export interface Substitute {
 
 /**
  * Cartes de remplacement : parmi les cartes les plus jouées du leader, celles du même type
- * (personnage, événement, lieu) avec le même counter et un coût proche, des plus jouées aux moins jouées.
+ * (personnage, événement, lieu) avec le même counter (ou un counter supérieur) et un coût proche, des plus jouées aux moins jouées.
  * Les cartes déjà présentes en 4 exemplaires dans le deck sont écartées.
  */
-export function findSubstitutes(card: Card, stats: MetaCardStat[], index: Pick<CardIndex, 'byCode'>, deck: CardCounts, range: CostRange, limit = 3): Substitute[] {
+export function findSubstitutes(card: Card, stats: MetaCardStat[], index: Pick<CardIndex, 'byCode'>, deck: CardCounts, range: CostRange, counter: CounterRange = 'same', limit = 3): Substitute[] {
   const out: Substitute[] = []
   for (const stat of stats) {
     if (stat.code === card.code) continue
     const c = index.byCode.get(stat.code)
     if (!c || c.category !== card.category) continue
-    if ((c.counter ?? 0) !== (card.counter ?? 0)) continue
+    const gain = (c.counter ?? 0) - (card.counter ?? 0)
+    if (gain < 0 || (counter === 'same' && gain > 0)) continue
     if (range !== 'any' && card.cost != null && c.cost != null) {
       const gap = Math.abs(c.cost - card.cost)
       if (gap > (range === 'same' ? 0 : 1)) continue
