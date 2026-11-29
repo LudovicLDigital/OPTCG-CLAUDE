@@ -1,23 +1,21 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import type { CardIndex } from '../lib/cards'
 import { useCollection, usePref } from '../lib/hooks'
-import { cardmarketSearchUrl, euros, usePrices } from '../lib/prices'
+import { cardPrice, cardmarketSearchUrl, euros, usePrices, type CardPrice } from '../lib/prices'
 import type { Card } from '../lib/types'
 import { CardImage, ColorDot } from '../components/CardView'
 
 type Sort = 'total' | 'unit' | 'code'
 
-interface Row {
+interface Row extends CardPrice {
   card: Card
   qty: number
-  unit: number | null
-  low: number | null
 }
 
 const PAGE = 100
 
 export function ValuePage({ index }: { index: CardIndex }) {
-  const { entries } = useCollection()
+  const { entries, manualById } = useCollection()
   const { data, error } = usePrices()
   const [sort, setSort] = usePref<Sort>('val.sort', 'total')
   const [set, setSet] = usePref('val.set', '')
@@ -31,11 +29,10 @@ export function ValuePage({ index }: { index: CardIndex }) {
       if (e.qty <= 0) continue
       const card = index.byId.get(e.cardId) ?? index.byCode.get(e.cardId.replace(/_.*$/, ''))
       if (!card) continue
-      const p = data?.prices[e.cardId] ?? (card.variant === 0 ? data?.prices[card.code] : undefined)
-      out.push({ card, qty: e.qty, unit: p?.[0] ?? null, low: p?.[1] ?? null })
+      out.push({ card, qty: e.qty, ...cardPrice({ ...card, id: e.cardId }, data, manualById) })
     }
     return out
-  }, [entries, index, data])
+  }, [entries, index, data, manualById])
 
   const sets = useMemo(() => [...new Set(rows.map((r) => r.card.set))].sort(), [rows])
 
@@ -47,7 +44,9 @@ export function ValuePage({ index }: { index: CardIndex }) {
   }, [rows, set, q, sort])
 
   const total = filtered.reduce((s, r) => s + (r.unit ?? 0) * r.qty, 0)
-  const totalLow = filtered.reduce((s, r) => s + (r.low ?? 0) * r.qty, 0)
+  // Au prix le plus bas : le prix manuel reste prioritaire quand il existe.
+  const totalLow = filtered.reduce((s, r) => s + (r.manual ?? r.low ?? 0) * r.qty, 0)
+  const manualCount = filtered.filter((r) => r.manual != null).length
   const copies = filtered.reduce((s, r) => s + r.qty, 0)
   const unpriced = filtered.filter((r) => r.unit == null).reduce((s, r) => s + r.qty, 0)
 
@@ -56,7 +55,7 @@ export function ValuePage({ index }: { index: CardIndex }) {
       <header className="page-head">
         <div>
           <h1>Valeur</h1>
-          <p className="muted small">Prix Cardmarket en euros (prix tendance), mis à jour chaque nuit.</p>
+          <p className="muted small">Prix Cardmarket en euros (prix tendance), mis à jour chaque nuit. Ton prix manuel, s'il existe, remplace l'estimation dans les totaux et le tri (clique sur une carte pour le saisir).</p>
         </div>
       </header>
 
@@ -72,6 +71,7 @@ export function ValuePage({ index }: { index: CardIndex }) {
               {copies} exemplaires · au prix le plus bas : {euros(totalLow)}
             </span>
           </div>
+          {manualCount > 0 && <span className="muted small">{manualCount} carte{manualCount > 1 ? 's' : ''} au prix manuel</span>}
           {unpriced > 0 && <span className="muted small">{unpriced} exemplaire{unpriced > 1 ? 's' : ''} sans prix connu</span>}
         </div>
       )}
@@ -107,12 +107,14 @@ export function ValuePage({ index }: { index: CardIndex }) {
               <span className="row-name">
                 {r.card.name} <ColorDot colors={r.card.colors} />
                 {r.card.variant > 0 && <span className="badge">P{r.card.variant}</span>}
+                {r.manual != null && <span className="badge manual">prix manuel</span>}
               </span>
               <span className="muted small">
                 <a href={cardmarketSearchUrl(r.card.code)} target="_blank" rel="noreferrer">
                   <code>{r.card.code}</code>
                 </a>{' '}
                 · {r.card.rarity} · {r.qty} × {r.unit != null ? euros(r.unit) : '—'}
+                {r.manual != null && ` · Cardmarket ${r.estimate != null ? euros(r.estimate) : '—'}`}
               </span>
             </div>
             <strong className="price">{r.unit != null ? euros(r.unit * r.qty) : '—'}</strong>
