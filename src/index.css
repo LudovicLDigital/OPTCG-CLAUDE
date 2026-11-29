@@ -320,3 +320,18 @@ h3 { margin: 0.5rem 0 0; font-weight: 600; }
   .counter-chip strong { min-width: 0; text-align: center; }
   .cost-curve { flex: none; }
 }
+
+/* Pastille « Hors méta » des suggestions */
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.tag.rogue {
+  background: color-mix(in srgb, var(--accent, #8b5cf6) 18%, transparent);
+  color: var(--accent, #8b5cf6);
+}
