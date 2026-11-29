@@ -1,4 +1,4 @@
-import { HashRouter, NavLink, Navigate, Route, Routes } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 import { useCards } from "./lib/cards";
 import { IS_STAGING } from "./lib/channel";
 import { CollectionPage } from "./pages/CollectionPage";
@@ -10,6 +10,7 @@ import { ValuePage } from "./pages/ValuePage";
 import { TournamentsPage } from "./pages/TournamentsPage";
 import { LeaderPage } from "./pages/LeaderPage";
 import { CardViewerProvider } from "./components/CardViewer";
+import { TopNav } from "./components/TopNav";
 
 // HashRouter (URLs en #/decks) : fonctionne tel quel sur GitHub Pages et hors ligne, sans réécriture côté serveur.
 export default function App() {
@@ -23,20 +24,7 @@ export default function App() {
           <a href="../">ouvrir l'app normale</a>
         </div>
       )}
-      <nav className="topnav">
-        <span className="brand">OPTCG Collection</span>
-        <NavLink to="/collection">Collection</NavLink>
-        <NavLink to="/decks">Decks</NavLink>
-        <NavLink to="/suggestions">Suggestions</NavLink>
-        <NavLink to="/valeur">Valeur</NavLink>
-        <NavLink to="/tournois">Tournois</NavLink>
-        <NavLink to="/reglages" aria-label="Réglages" title="Réglages">
-          <span className="hide-sm">Réglages</span>
-          <span className="show-sm" aria-hidden="true">
-            ⚙︎
-          </span>
-        </NavLink>
-      </nav>
+      <TopNav />
       <main>
         {error && (
           <p className="empty warn">
