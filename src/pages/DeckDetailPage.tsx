@@ -13,6 +13,7 @@ import { ImportDialog } from '../components/ImportDialog'
 import { AddCardDialog } from '../components/AddCardDialog'
 import { DeckSummary } from '../components/DeckSummary'
 import { entriesToDeck } from '../lib/deck'
+import { DeckScopeContext } from '../lib/cardViewer'
 
 export function DeckDetailPage({ index }: { index: CardIndex }) {
   const { id } = useParams()
@@ -47,6 +48,7 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
   const wantsText = () => formatCardmarketWants(comp.missing.map((l) => ({ code: l.code, qty: l.missing, name: name(l.code) })))
 
   return (
+    <DeckScopeContext.Provider value={deck.id}>
     <section>
       <header className="page-head">
         <div className="grow">
@@ -136,6 +138,7 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
         />
       )}
     </section>
+    </DeckScopeContext.Provider>
   )
 }
 

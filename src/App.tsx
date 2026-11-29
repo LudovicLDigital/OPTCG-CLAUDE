@@ -33,7 +33,7 @@ export default function App() {
         )}
         {!index && !error && <p className="muted">Chargement des cartes…</p>}
         {index && (
-          <CardViewerProvider>
+          <CardViewerProvider index={index}>
             <Routes>
               <Route
                 path="/collection"
