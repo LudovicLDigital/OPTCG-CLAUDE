@@ -7,14 +7,14 @@ import type { Card } from '../lib/types'
 import { CardImage, CardName, ColorDot, CardMeta, ProgressBar, QtyStepper } from '../components/CardView'
 import { setCompletion, setMissingLines, surplus } from '../lib/setCompletion'
 import { formatCardmarketWants } from '../lib/decklist'
-import { euros, usePrices } from '../lib/prices'
+import { cardPrice, euros, usePrices, type CardPrice } from '../lib/prices'
 import { variantLabel } from '../lib/deck'
 import { ImportDialog } from '../components/ImportDialog'
 
 const PAGE = 120
 
 export function CollectionPage({ index }: { index: CardIndex }) {
-  const { byId, byCode, entries } = useCollection()
+  const { byId, byCode, entries, manualById } = useCollection()
   const [query, setQuery] = useState('')
   const q = useDeferredValue(query.trim().toLowerCase())
   const [color, setColor] = usePref<string>('col.color', '')
@@ -62,10 +62,10 @@ export function CollectionPage({ index }: { index: CardIndex }) {
     for (const c of filtered) {
       const n = surplus(byCode, c.code)
       copies += n
-      value += n * (prices?.prices[c.id]?.[0] ?? 0)
+      value += n * (cardPrice(c, prices, manualById).unit ?? 0)
     }
     return { cards: filtered.length, copies, value }
-  }, [bulk, filtered, byCode, prices])
+  }, [bulk, filtered, byCode, prices, manualById])
 
   const bulkText = () => formatCardmarketWants(filtered.map((c) => ({ code: c.code, name: c.name, qty: surplus(byCode, c.code) })))
   const missingText = (mode: 'one' | 'playset') => formatCardmarketWants(setMissingLines(index.all, set, byCode, mode))
@@ -142,7 +142,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
             <strong>Bulk : cartes en plus de 4 exemplaires</strong>
             <span className="muted small">
               {bulkInfo.cards} carte{bulkInfo.cards > 1 ? 's' : ''} · {bulkInfo.copies} exemplaire{bulkInfo.copies > 1 ? 's' : ''} en trop
-              {bulkInfo.value > 0 && ` · ≈ ${euros(bulkInfo.value)} (prix tendance)`}
+              {bulkInfo.value > 0 && ` · ≈ ${euros(bulkInfo.value)} (ton prix, sinon tendance Cardmarket)`}
             </span>
           </div>
           <div className="row between">
@@ -187,7 +187,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
 
       <div className={view === 'grid' ? 'card-grid' : 'card-list'}>
         {filtered.slice(0, limit).map((card) => (
-          <CollectionItem key={card.id} card={card} view={view} qty={byId[card.id] ?? 0} totalForCode={byCode[card.code] ?? 0} showVariants={showVariants && !bulk} extraCount={bulk ? surplus(byCode, card.code) : 0} />
+          <CollectionItem key={card.id} card={card} view={view} qty={byId[card.id] ?? 0} totalForCode={byCode[card.code] ?? 0} showVariants={showVariants && !bulk} extraCount={bulk ? surplus(byCode, card.code) : 0} price={bulk ? cardPrice(card, prices, manualById) : undefined} />
         ))}
       </div>
       {filtered.length > limit && (
@@ -214,7 +214,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
   )
 }
 
-function CollectionItem({ card, view, qty, totalForCode, showVariants, extraCount = 0 }: { card: Card; view: 'grid' | 'list'; qty: number; totalForCode: number; showVariants: boolean; extraCount?: number }) {
+function CollectionItem({ card, view, qty, totalForCode, showVariants, extraCount = 0, price }: { card: Card; view: 'grid' | 'list'; qty: number; totalForCode: number; showVariants: boolean; extraCount?: number; price?: CardPrice }) {
   const others = totalForCode - qty
   const extra = (
     <>
@@ -228,6 +228,7 @@ function CollectionItem({ card, view, qty, totalForCode, showVariants, extraCoun
           {extraCount} en trop
         </span>
       )}
+      {price && <PriceTag price={price} />}
     </>
   )
   const stepper = <QtyStepper qty={qty} label={`Quantité de ${card.name}`} onChange={(d) => changeQty(card.id, d)} />
@@ -258,6 +259,17 @@ function CollectionItem({ card, view, qty, totalForCode, showVariants, extraCoun
       </div>
     </div>
   )
+}
+
+/** Prix compact (vue bulk) : ton prix et l'estimation Cardmarket. */
+function PriceTag({ price }: { price: CardPrice }) {
+  if (price.manual != null)
+    return (
+      <span className="price small" title="Ton prix · estimation Cardmarket">
+        <span className="badge manual">{euros(price.manual)}</span> <span className="muted">CM {price.estimate != null ? euros(price.estimate) : '—'}</span>
+      </span>
+    )
+  return price.estimate != null ? <span className="price small muted">≈ {euros(price.estimate)}</span> : null
 }
 
 /** Ordre des extensions : OP, EB, PRB, ST, puis le reste ; numéro décroissant (plus récentes d'abord). */

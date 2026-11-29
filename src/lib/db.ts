@@ -28,8 +28,24 @@ class AppDB extends Dexie {
 
 export const db = new AppDB()
 
+/** Change la quantité en gardant le reste de la ligne (prix manuel…). */
 export async function setQty(cardId: string, qty: number) {
-  await db.collection.put({ cardId, qty: Math.max(0, qty), updatedAt: Date.now() })
+  await db.transaction('rw', db.collection, async () => {
+    const cur = await db.collection.get(cardId)
+    await db.collection.put({ ...cur, cardId, qty: Math.max(0, qty), updatedAt: Date.now() })
+  })
+}
+
+/**
+ * Prix manuel d'une variante précise (euros). `null` l'efface.
+ * Stocké sur la ligne de collection (créée à 0 exemplaire si besoin) : il suit la sauvegarde et la synchro.
+ */
+export async function setManualPrice(cardId: string, price: number | null) {
+  const value = price != null && Number.isFinite(price) && price >= 0 ? Math.round(price * 100) / 100 : null
+  await db.transaction('rw', db.collection, async () => {
+    const cur = await db.collection.get(cardId)
+    await db.collection.put({ ...cur, cardId, qty: cur?.qty ?? 0, manualPrice: value, updatedAt: Date.now() })
+  })
 }
 
 export async function changeQty(cardId: string, delta: number) {
@@ -44,8 +60,9 @@ export async function importToCollection(entries: ParsedLine[], mode: 'add' | 's
   const now = Date.now()
   await db.transaction('rw', db.collection, async () => {
     for (const e of entries) {
-      const cur = mode === 'add' ? ((await db.collection.get(e.cardId))?.qty ?? 0) : 0
-      await db.collection.put({ cardId: e.cardId, qty: cur + e.qty, updatedAt: now })
+      const cur = await db.collection.get(e.cardId)
+      const base = mode === 'add' ? (cur?.qty ?? 0) : 0
+      await db.collection.put({ ...cur, cardId: e.cardId, qty: base + e.qty, updatedAt: now })
     }
   })
 }
