@@ -162,6 +162,13 @@ export async function swapDeckCard(deckId: string, from: string, to: string, qty
   })
 }
 
+/** Renomme un deck. Un nom vide (espaces compris) est ignoré. */
+export async function renameDeck(deckId: string, name: string) {
+  const clean = name.trim()
+  if (!clean) return
+  await db.decks.update(deckId, { name: clean, updatedAt: Date.now() })
+}
+
 export async function setDeckLeader(deckId: string, leader: string | null) {
   await db.decks.update(deckId, { leader, updatedAt: Date.now() })
 }
