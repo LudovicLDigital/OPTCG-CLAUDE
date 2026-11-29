@@ -118,7 +118,7 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
 
       {toast && <div className="toast">{toast}</div>}
 
-      {adding && <AddCardDialog deck={deck} index={index} owned={byCode} onClose={() => setAdding(false)} />}
+      {adding && <AddCardDialog deck={deck} index={index} onClose={() => setAdding(false)} />}
 
       {editing && (
         <ImportDialog
