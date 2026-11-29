@@ -2,10 +2,12 @@ import { useRef, useState } from 'react'
 import type { CardIndex } from '../lib/cards'
 import { exportBackup, importBackup } from '../lib/db'
 import { SyncPanel } from '../components/SyncPanel'
+import { MAX_PRIORITY_TABS, TABS, setPriorityTabs, togglePriority, usePriorityTabs } from '../lib/nav'
 
 export function SettingsPage({ index }: { index: CardIndex }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState('')
+  const priority = usePriorityTabs()
 
   async function download() {
     const data = await exportBackup()
@@ -29,6 +31,29 @@ export function SettingsPage({ index }: { index: CardIndex }) {
   return (
     <section className="narrow">
       <h1>Réglages</h1>
+
+      <h2>Onglets sur petit écran</h2>
+      <p className="muted small">
+        Choisis jusqu'à {MAX_PRIORITY_TABS} onglets toujours visibles sur téléphone. Les autres, et Réglages, sont dans le menu ☰. Sur grand écran, tout reste affiché.
+      </p>
+      <div className="switch-list">
+        {TABS.map((t) => {
+          const on = priority.includes(t.id)
+          const disabled = on ? priority.length <= 1 : priority.length >= MAX_PRIORITY_TABS
+          return (
+            <label key={t.id} className={`switch-row${disabled ? ' disabled' : ''}`}>
+              <span>{t.label}</span>
+              <span className="switch">
+                <input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={() => setPriorityTabs(togglePriority(priority, t.id))} />
+                <span className="track" aria-hidden="true" />
+              </span>
+            </label>
+          )
+        })}
+      </div>
+      <p className="muted small">
+        {priority.length}/{MAX_PRIORITY_TABS} onglets choisis{priority.length >= MAX_PRIORITY_TABS ? ' : désactive-en un pour en choisir un autre.' : '.'}
+      </p>
 
       <h2>Synchronisation</h2>
       <SyncPanel />
