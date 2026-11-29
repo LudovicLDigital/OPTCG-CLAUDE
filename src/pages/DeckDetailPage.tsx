@@ -11,6 +11,7 @@ import type { Deck } from '../lib/types'
 import { CardImage, CardName, ColorDot, ProgressBar, QtyStepper } from '../components/CardView'
 import { ImportDialog } from '../components/ImportDialog'
 import { AddCardDialog } from '../components/AddCardDialog'
+import { DeckSummary } from '../components/DeckSummary'
 import { entriesToDeck } from '../lib/deck'
 
 export function DeckDetailPage({ index }: { index: CardIndex }) {
@@ -58,6 +59,8 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
         </div>
         <span className="percent big">{comp.percent}%</span>
       </header>
+
+      <DeckSummary cards={deck.cards} index={index} />
 
       <div className="row wrap">
         <button className="btn primary" onClick={() => setAdding(true)}>
