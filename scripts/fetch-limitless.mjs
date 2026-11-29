@@ -3,12 +3,14 @@
 // Les tournois terminés ne changent plus : on les garde en cache (dossier LIMITLESS_CACHE) pour ne télécharger que les nouveaux.
 // Écrit public/data/leader-stats.json. En cas d'échec, l'app affiche simplement « indisponible ».
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { buildLeaderStats } from './parse-limitless.mjs'
+import { buildLeaderStats, extractLimitlessDecks } from './parse-limitless.mjs'
+import { deckId } from './parse-meta.mjs'
 
 const API = 'https://play.limitlesstcg.com/api'
 const DAYS = 30
 const MIN_PLAYERS = 8
 const OUT = new URL('../public/data/leader-stats.json', import.meta.url)
+const OUT_DECKS = new URL('../public/data/limitless-decks.json', import.meta.url)
 const CACHE = new URL(`${process.env.LIMITLESS_CACHE ?? new URL('../.limitless-cache', import.meta.url).pathname}/`, 'file://')
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const started = Date.now()
@@ -65,4 +67,8 @@ try {
 const stats = buildLeaderStats(events)
 await mkdir(new URL('.', OUT), { recursive: true })
 await writeFile(OUT, JSON.stringify({ updatedAt: new Date().toISOString(), since, days: DAYS, minPlayers: MIN_PLAYERS, source: 'Limitless (play.limitlesstcg.com)', error, ...stats }))
+// Decks bien classés de chaque leader (y compris les moins joués) pour l'onglet Suggestions, sans requête de plus.
+const decks = extractLimitlessDecks(events, { deckId })
+await writeFile(OUT_DECKS, JSON.stringify({ updatedAt: new Date().toISOString(), since, source: 'Limitless (play.limitlesstcg.com)', error, decks }))
+console.log(`${decks.length} decks Limitless écrits pour les suggestions`)
 console.log(`${stats.tournaments} tournois, ${stats.players} joueurs, ${Object.keys(stats.leaders).length} leaders`)

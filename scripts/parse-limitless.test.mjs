@@ -36,3 +36,28 @@ describe('parse-limitless', () => {
     expect(JSON.stringify(s)).not.toMatch(/Nom |"a"|"player"/)
   })
 })
+
+describe('decks Limitless pour les suggestions', async () => {
+  const { extractLimitlessDecks } = await import('./parse-limitless.mjs')
+  const big = (leader, n) => ({ leader: { set: leader.split('-')[0], number: leader.split('-')[1] }, character: [{ count: n, set: 'OP18', number: '084' }, { count: 4, set: 'OP18', number: '085' }] })
+  const standing = (player, leader, placing, n = 46) => ({ player, placing, record: { wins: 4, losses: 1, ties: 0 }, deck: { id: leader }, decklist: big(leader, n) })
+  const ev = (id, players, standings) => ({ tournament: { id, name: `Cup ${id}`, date: '2026-11-20T10:00:00Z', players }, standings, pairings: [] })
+
+  it('garde le premier quart des tournois assez grands, par leader, sans noms de joueurs', () => {
+    const events = [
+      ev('t1', 16, [standing('a', 'OP18-060', 1), standing('b', 'OP09-042', 4), standing('c', 'OP13-001', 5), standing('d', 'OP18-060', 2, 10)]),
+      ev('t2', 8, [standing('e', 'OP05-001', 1)]), // trop petit
+      ev('t3', 40, [standing('f', 'OP18-060', 3, 45)]),
+    ]
+    const decks = extractLimitlessDecks(events, { deckId: (d) => `${d.leader}:${JSON.stringify(d.cards)}` })
+    expect(decks.map((d) => d.leader).sort()).toEqual(['OP09-042', 'OP18-060', 'OP18-060'])
+    const best = decks.find((d) => d.leader === 'OP18-060' && d.results[0].tournament === 'Cup t1')
+    expect(best.results[0]).toMatchObject({ placement: 1, players: 16, record: [4, 1, 0], tournamentUrl: 'https://play.limitlesstcg.com/tournament/t1/standings' })
+    expect(JSON.stringify(decks)).not.toMatch(/"player"|"a"/)
+  })
+
+  it('limite le nombre de decks par leader', () => {
+    const events = [ev('t1', 40, Array.from({ length: 10 }, (_, i) => standing(`p${i}`, 'OP18-060', i + 1, 40 + i)))]
+    expect(extractLimitlessDecks(events, { perLeader: 3, deckId: (d) => JSON.stringify(d.cards) })).toHaveLength(3)
+  })
+})

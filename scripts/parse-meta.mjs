@@ -34,6 +34,9 @@ export function parseEgmanDeckUrl(url, { leaderHint = null, isLeader = () => fal
 
 const signature = (d) => `${d.leader}|${Object.entries(d.cards).sort().map(([c, q]) => `${c}:${q}`).join(',')}`
 
+/** Identifiant stable d'une liste (même valeur quelle que soit la source, pour dédoublonner). */
+export const deckId = (d) => hash(signature(d))
+
 /**
  * @param tournaments réponse de /api/tournaments/optcg
  * @param opts.since date ISO (AAAA-MM-JJ) : ignore les tournois plus anciens
@@ -65,7 +68,7 @@ export function extractMetaDecks(tournaments, { since = '', maxPlacement = 8, is
       if (prev) {
         prev.results.push(result)
       } else {
-        byList.set(key, { id: key.length > 0 ? hash(key) : String(byList.size), leader: deck.leader, cards: deck.cards, colors: r.deck_colors ?? [], source: 'Egman', url, results: [result] })
+        byList.set(key, { id: hash(key), leader: deck.leader, cards: deck.cards, colors: r.deck_colors ?? [], source: 'Egman', url, results: [result] })
       }
     }
   }
