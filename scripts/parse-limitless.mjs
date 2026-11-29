@@ -96,3 +96,57 @@ export function buildLeaderStats(events) {
   }
   return { tournaments, players, leaders }
 }
+
+/**
+ * Decks bien classés (premier quart) de tous les leaders, pour l'onglet Suggestions :
+ * on garde pour chaque leader les `perLeader` meilleurs résultats (classement relatif à la taille du tournoi),
+ * ce qui fait remonter aussi les leaders peu joués. Aucun nom de joueur n'est conservé.
+ * @returns MetaDeck[] (même forme que meta-decks.json)
+ */
+export function extractLimitlessDecks(events, { minPlayers = 12, perLeader = 5, deckId } = {}) {
+  const byLeader = new Map()
+  for (const { tournament: t, standings = [] } of events) {
+    const size = t.players || standings.length
+    if (size < minPlayers) continue
+    const topCut = Math.max(1, Math.ceil(size / 4))
+    for (const s of standings) {
+      if (!s.placing || s.placing > topCut) continue
+      const leader = leaderOf(s)
+      const cards = decklistCards(s.decklist)
+      const total = Object.values(cards).reduce((n, q) => n + q, 0)
+      if (!leader || total < 40 || total > 60) continue
+      const list = byLeader.get(leader) ?? []
+      byLeader.set(leader, list)
+      list.push({
+        leader,
+        cards,
+        result: {
+          tournament: t.name,
+          date: String(t.date).slice(0, 10),
+          format: null,
+          players: size,
+          placement: s.placing,
+          record: [s.record?.wins ?? 0, s.record?.losses ?? 0, s.record?.ties ?? 0],
+          tournamentUrl: `https://play.limitlesstcg.com/tournament/${t.id}/standings`,
+        },
+      })
+    }
+  }
+  const decks = new Map()
+  for (const list of byLeader.values()) {
+    list.sort((x, y) => x.result.placement / x.result.players - y.result.placement / y.result.players || y.result.players - x.result.players)
+    let kept = 0
+    for (const e of list) {
+      const id = deckId ? deckId(e) : `${e.leader}-${kept}`
+      const prev = decks.get(id)
+      if (prev) {
+        prev.results.push(e.result)
+        continue
+      }
+      if (kept >= perLeader) continue
+      kept++
+      decks.set(id, { id, leader: e.leader, cards: e.cards, colors: [], source: 'Limitless', url: e.result.tournamentUrl, results: [e.result] })
+    }
+  }
+  return [...decks.values()]
+}
