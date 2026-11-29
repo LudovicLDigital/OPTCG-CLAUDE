@@ -6,7 +6,7 @@ import { emptyState, syncOnce, type InRow, type Remote, type SyncState } from '.
 import { SUPABASE_KEY, SUPABASE_URL, SYNC_CONFIGURED } from './syncConfig'
 
 /**
- * Pilote la synchro dans l'app : connexion par code e-mail, synchro au démarrage, au retour sur l'app,
+ * Pilote la synchro dans l'app : connexion par e-mail et mot de passe, synchro au démarrage, au retour sur l'app,
  * toutes les minutes quand l'app est ouverte, et quelques secondes après chaque modification.
  * La bibliothèque Supabase n'est chargée qu'au premier besoin, pour ne pas alourdir l'ouverture de l'app.
  */
@@ -123,16 +123,19 @@ export function startSync() {
   })
 }
 
-export async function sendCode(email: string) {
+/** Connexion par e-mail + mot de passe (aucun e-mail envoyé : pas de serveur d'envoi à configurer). */
+export async function signIn(email: string, password: string) {
   const sb = await client()
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+  const { error } = await sb.auth.signInWithPassword({ email, password })
   if (error) throw new Error(error.message)
+  await syncNow()
 }
 
-export async function verifyCode(email: string, token: string) {
+export async function signUp(email: string, password: string) {
   const sb = await client()
-  const { error } = await sb.auth.verifyOtp({ email, token: token.trim(), type: 'email' })
+  const { data, error } = await sb.auth.signUp({ email, password })
   if (error) throw new Error(error.message)
+  if (!data.session) throw new Error('Compte créé, mais la confirmation par e-mail est activée dans Supabase : désactive « Confirm email ».')
   await syncNow()
 }
 
