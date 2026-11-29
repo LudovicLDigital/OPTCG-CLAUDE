@@ -260,3 +260,4 @@ h3 { margin: 0.5rem 0 0; font-weight: 600; }
 .price-input { width: 6.5rem; padding: 0.35rem 0.5rem; text-align: right; }
 .price-input.invalid { border-color: var(--low); }
 .badge.manual { border: 1px solid var(--accent); }
+.sync-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.4rem; } .sync-box p { margin: 0; }

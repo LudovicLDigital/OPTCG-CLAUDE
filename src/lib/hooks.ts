@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { db } from './db'
 import { countsByCode } from './completion'
 import { PREF_PREFIX } from './channel'
+import { getSyncStatus, subscribeSync } from './syncController'
 import type { CardCounts, CollectionEntry, Deck, Tournament } from './types'
 
 const EMPTY: CollectionEntry[] = []
@@ -52,4 +53,9 @@ export function usageByCode(decks: Deck[]): Map<string, Deck[]> {
 
 export function useTournaments(): Tournament[] | undefined {
   return useLiveQuery(async () => (await db.tournaments.orderBy('date').reverse().toArray()).filter((t) => !t.deletedAt), [])
+}
+
+/** État de la synchro (connecté, en cours, erreur…), mis à jour en direct. */
+export function useSyncStatus() {
+  return useSyncExternalStore(subscribeSync, getSyncStatus)
 }

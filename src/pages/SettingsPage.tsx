@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import type { CardIndex } from '../lib/cards'
 import { exportBackup, importBackup } from '../lib/db'
+import { SyncPanel } from '../components/SyncPanel'
 
 export function SettingsPage({ index }: { index: CardIndex }) {
   const fileRef = useRef<HTMLInputElement>(null)
@@ -29,9 +30,12 @@ export function SettingsPage({ index }: { index: CardIndex }) {
     <section className="narrow">
       <h1>Réglages</h1>
 
+      <h2>Synchronisation</h2>
+      <SyncPanel />
+
       <h2>Sauvegarde</h2>
       <p className="muted">
-        Tes données restent uniquement sur cet appareil. Exporte une sauvegarde de temps en temps (Safari peut effacer les données d'un site peu utilisé), ou pour passer tes données d'un appareil à l'autre en attendant la synchro.
+        Sans synchro, tes données restent uniquement sur cet appareil. Exporte une sauvegarde de temps en temps (Safari peut effacer les données d'un site peu utilisé).
       </p>
       <div className="row wrap">
         <button className="btn primary" onClick={download}>
