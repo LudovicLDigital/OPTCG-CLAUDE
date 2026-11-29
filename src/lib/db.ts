@@ -146,6 +146,22 @@ export async function changeDeckCardQty(deckId: string, code: string, delta: num
   })
 }
 
+/** Remplace jusqu'à `qty` exemplaires de `from` par `to` dans un deck (quatre exemplaires maximum de `to`). Renvoie le nombre échangé. */
+export async function swapDeckCard(deckId: string, from: string, to: string, qty: number) {
+  return db.transaction('rw', db.decks, async () => {
+    const deck = await db.decks.get(deckId)
+    if (!deck || from === to) return 0
+    const cards = { ...deck.cards }
+    const n = Math.max(0, Math.min(qty, cards[from] ?? 0, 4 - (cards[to] ?? 0)))
+    if (!n) return 0
+    cards[to] = (cards[to] ?? 0) + n
+    cards[from] -= n
+    if (cards[from] <= 0) delete cards[from]
+    await db.decks.update(deckId, { cards, updatedAt: Date.now() })
+    return n
+  })
+}
+
 export async function setDeckLeader(deckId: string, leader: string | null) {
   await db.decks.update(deckId, { leader, updatedAt: Date.now() })
 }

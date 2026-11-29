@@ -1,26 +1,29 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { CATEGORY_FR, COLOR_FR } from '../lib/cards'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { CATEGORY_FR, COLOR_FR, type CardIndex } from '../lib/cards'
 import { CardViewerContext } from '../lib/cardViewer'
-import { changeQty, setManualPrice } from '../lib/db'
-import { useCollection } from '../lib/hooks'
+import { changeQty, db, setManualPrice, swapDeckCard } from '../lib/db'
+import { useCollection, usePref } from '../lib/hooks'
+import { COST_RANGE_LABEL, findSubstitutes, useLeaderCardStats, type CostRange } from '../lib/substitutes'
 import { cardPrice, cardmarketSearchUrl, euros, parsePriceInput, usePrices } from '../lib/prices'
 import type { Card } from '../lib/types'
 import { useFrenchTexts } from '../lib/worldStats'
 import { CardImage, ColorDot, QtyStepper } from './CardView'
 
 /** Fournit la popup de détail : un clic sur une image de carte l'ouvre, partout dans l'app. */
-export function CardViewerProvider({ children }: { children: ReactNode }) {
-  const [card, setCard] = useState<Card | null>(null)
+export function CardViewerProvider({ index, children }: { index: CardIndex; children: ReactNode }) {
+  const [open, setOpen] = useState<{ card: Card; deckId?: string } | null>(null)
+  const show = useCallback((card: Card, deckId?: string) => setOpen({ card, deckId }), [])
   return (
-    <CardViewerContext.Provider value={setCard}>
+    <CardViewerContext.Provider value={show}>
       {children}
-      {card && <CardDetailDialog card={card} onClose={() => setCard(null)} />}
+      {open && <CardDetailDialog key={open.card.id} card={open.card} deckId={open.deckId} index={index} onOpen={show} onClose={() => setOpen(null)} />}
     </CardViewerContext.Provider>
   )
 }
 
-function CardDetailDialog({ card, onClose }: { card: Card; onClose: () => void }) {
+function CardDetailDialog({ card, deckId, index, onOpen, onClose }: { card: Card; deckId?: string; index: CardIndex; onOpen: (card: Card, deckId?: string) => void; onClose: () => void }) {
   const { data: fr } = useFrenchTexts()
   const { data: prices } = usePrices()
   const { byId, byCode, manualById } = useCollection()
@@ -92,6 +95,7 @@ function CardDetailDialog({ card, onClose }: { card: Card; onClose: () => void }
               {/* La clé recrée le champ quand le prix enregistré change (chargement de la base, effacement…) */}
               <ManualPrice key={`${card.id}:${price.manual}`} cardId={card.id} value={price.manual} />
             </div>
+            {deckId && card.category !== 'Leader' && <Substitutes card={card} deckId={deckId} index={index} byCode={byCode} onOpen={onOpen} />}
             <div className="row wrap">
               <a className="btn ghost" href={cardmarketSearchUrl(card.code)} target="_blank" rel="noreferrer">
                 Cardmarket
@@ -143,6 +147,91 @@ function ManualPrice({ cardId, value }: { cardId: string; value: number | null }
         </button>
       )}
       {invalid && <span className="small warn">Prix illisible</span>}
+    </div>
+  )
+}
+
+/** Cartes de remplacement, quand la fiche est ouverte depuis un deck qui contient la carte. */
+function Substitutes({ card, deckId, index, byCode, onOpen }: { card: Card; deckId: string; index: CardIndex; byCode: Record<string, number>; onOpen: (card: Card, deckId?: string) => void }) {
+  const deck = useLiveQuery(() => db.decks.get(deckId), [deckId])
+  const { cards: stats, loading } = useLeaderCardStats(deck?.leader ?? null)
+  const { data: fr } = useFrenchTexts()
+  const [range, setRange] = usePref<CostRange>('subs.cost', 'same')
+  const inDeck = deck?.cards[card.code] ?? 0
+  if (!deck || !inDeck) return null
+
+  const subs = findSubstitutes(card, stats, index, deck.cards, range)
+  const criteria = [CATEGORY_FR[card.category] ?? card.category, card.counter ? `contre +${card.counter}` : 'sans contre']
+
+  async function swap(to: Card, qty: number) {
+    const n = await swapDeckCard(deckId, card.code, to.code, qty)
+    // Toutes les copies remplacées : la fiche passe à la nouvelle carte
+    if (n && n >= inDeck) onOpen(to, deckId)
+  }
+
+  return (
+    <div className="subs">
+      <div className="row between wrap">
+        <strong className="small">Remplacer par</strong>
+        <div className="segmented" role="group" aria-label="Coût des remplaçantes">
+          {(Object.keys(COST_RANGE_LABEL) as CostRange[]).map((r) => (
+            <button key={r} type="button" className={range === r ? 'on' : ''} onClick={() => setRange(r)}>
+              {COST_RANGE_LABEL[r]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="muted small">
+        Parmi les cartes les plus jouées du leader · {criteria.join(' · ')}
+        {range !== 'any' && card.cost != null && ` · coût ${range === 'same' ? card.cost : `${Math.max(0, card.cost - 1)} à ${card.cost + 1}`}`}
+      </p>
+      {!deck.leader ? (
+        <p className="muted small">Choisis un leader pour le deck pour voir des cartes de remplacement.</p>
+      ) : loading ? (
+        <p className="muted small">Chargement des stats du leader…</p>
+      ) : !stats.length ? (
+        <p className="muted small">Pas encore de stats de tournoi pour ce leader.</p>
+      ) : !subs.length ? (
+        <p className="muted small">Aucune carte jouée avec ce leader ne correspond.{range !== 'any' && ' Élargis le critère de coût.'}</p>
+      ) : (
+        <div className="subs-list">
+          {subs.map((s) => {
+            const owned = byCode[s.card.code] ?? 0
+            const room = Math.min(inDeck, 4 - s.inDeck)
+            return (
+              <div key={s.card.code} className="sub">
+                <CardImage card={s.card} zoom={false} className="sub-img" />
+                <div className="sub-text">
+                  <button type="button" className="link-button row-name" onClick={() => onOpen(s.card, deckId)}>
+                    {fr?.cards[s.card.code]?.[0] || s.card.name}
+                  </button>
+                  <span className="muted small">
+                    {s.card.code} · coût {s.card.cost ?? '—'}
+                    {s.card.power != null && ` · ${s.card.power}`}
+                  </span>
+                  <span className="muted small">
+                    {s.stat.share}% des decks · ×{s.stat.avg.toLocaleString('fr-FR')}
+                  </span>
+                  <span className={`small ${owned >= inDeck ? 'ok-text' : owned ? 'partial-text' : 'muted'}`}>
+                    {owned ? `${owned} possédée${owned > 1 ? 's' : ''}` : 'Pas possédée'}
+                    {s.inDeck > 0 && ` · ${s.inDeck} dans le deck`}
+                  </span>
+                  <div className="row wrap">
+                    {room > 1 && (
+                      <button type="button" className="btn ghost small-btn" onClick={() => swap(s.card, 1)}>
+                        Échanger 1
+                      </button>
+                    )}
+                    <button type="button" className="btn small-btn" onClick={() => swap(s.card, room)}>
+                      Échanger{room > 1 ? ` ×${room}` : ''}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
