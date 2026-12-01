@@ -42,6 +42,12 @@ export default defineConfig({
             options: { cacheName: staging ? 'staging-cards-data' : 'cards-data' },
           },
           {
+            // Historique des prix (onglet Marché) : un fichier par extension, chargé à l'ouverture d'une carte.
+            urlPattern: /\/data\/market-history\/[^/]+\.json$/,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: staging ? 'staging-market-history' : 'market-history', expiration: { maxEntries: 200 } },
+          },
+          {
             // Images des cartes : téléchargées une fois, puis gardées pour l'usage hors ligne.
             urlPattern: /\/cards\/[^/]+\.webp$/,
             handler: 'CacheFirst',

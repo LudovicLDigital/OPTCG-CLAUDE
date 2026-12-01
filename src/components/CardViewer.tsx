@@ -100,6 +100,9 @@ function CardDetailDialog({ card, deckId, index, onOpen, onClose }: { card: Card
               <a className="btn ghost" href={cardmarketSearchUrl(card.code)} target="_blank" rel="noreferrer">
                 Cardmarket
               </a>
+              <Link className="btn ghost" to={`/marche/${encodeURIComponent(card.id)}`} onClick={onClose}>
+                Historique des prix
+              </Link>
               {card.category === 'Leader' && (
                 <Link className="btn" to={`/leader/${card.code}`} onClick={onClose}>
                   Stats du leader

@@ -13,7 +13,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # write : pour enregistrer l'historique des prix (onglet Marché) sur la branche market-data
+  contents: write
   pages: write
   id-token: write
 
@@ -73,11 +74,18 @@ jobs:
           key: limitless-${{ github.run_id }}
           restore-keys: limitless-
 
+      # Historique des prix (onglet Marché) : conservé sur la branche market-data, qui ne contient que ces fichiers.
+      - name: Récupérer l'historique des prix
+        run: |
+          git clone --quiet --depth 1 --branch market-data "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" market-data \
+            || mkdir -p market-data
+
       # ---- App normale ----
       - name: Tester et construire (main)
         working-directory: prod
         env:
           LIMITLESS_CACHE: ${{ github.workspace }}/limitless-cache
+          MARKET_HISTORY: ${{ github.workspace }}/market-data
         run: |
           npm test
           npm run data --if-present
@@ -96,10 +104,31 @@ jobs:
           mkdir -p public/data public/cards
           cp ../prod/public/data/cards.json public/data/
           cp -r ../prod/public/cards/. public/cards/
+          # Marché : on reprend les prix de l'app normale plutôt que de les télécharger une seconde fois
+          if [ -f ../prod/public/data/market.json ]; then export MARKET_SKIP=1; fi
           npm run data --if-present
+          # Marché : mêmes prix et même historique que l'app normale
+          if [ -f ../prod/public/data/market.json ]; then
+            rm -rf public/data/market-history
+            cp ../prod/public/data/market.json public/data/
+            cp -r ../prod/public/data/market-history public/data/
+          fi
           npm run build
           mkdir -p ../prod/dist/staging
           cp -r dist/. ../prod/dist/staging/
+
+      # Un seul commit sur market-data, remplacé chaque nuit : le dépôt ne grossit pas.
+      - name: Enregistrer l'historique des prix
+        if: github.ref == 'refs/heads/main' && hashFiles('market-data/history/*.json') != ''
+        working-directory: market-data
+        run: |
+          [ -d .git ] || { git init --quiet; git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --quiet --orphan snapshot
+          git add -A
+          git commit --quiet -m "Historique des prix au $(date -u +%F)"
+          git push --quiet --force origin HEAD:refs/heads/market-data
 
       - name: Sauvegarder le cache des tournois
         if: always()
