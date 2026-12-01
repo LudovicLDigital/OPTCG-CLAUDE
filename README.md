@@ -21,6 +21,7 @@ Les données ne sont pas partagées entre appareils (pas encore de synchro) : ut
 - **Decks** : création à partir d'une liste ou d'un deck vide, ajout de cartes par recherche (filtrée sur les couleurs du leader, 4 exemplaires max), leader détecté automatiquement, complétion par exemplaire (leader compris, une parallèle compte comme la carte de base), cartes manquantes, pastille « ! » si la carte est aussi dans un autre deck (rouge si tu n'en as pas assez pour tous).
 - **Suggestions** : decks bien classés en tournoi, mis à jour chaque nuit et triés par complétion avec ta collection. Trois sources : top 8 des grands tournois (Egman, 60 jours), premier quart des tournois en ligne et en boutique de Limitless (5 meilleurs decks par leader, 30 jours, y compris les leaders peu joués) et tournois locaux de One Piece Top Decks (boutiques, Standard Battle, championnats, régionaux, 60 jours). Filtres : seuil de complétion, couleur, source, « Hors méta » (leader joué par moins de 4 % des joueurs sur Limitless) ; enregistrement en un clic dans tes decks.
 - **Valeur** : valeur de la collection au prix Cardmarket (euros, mis à jour chaque nuit), filtre par extension, tri par valeur totale ou prix unitaire.
+- **Marché** : top 10 des hausses et des baisses sur 7 ou 30 jours (Cardmarket en euros ou TCGplayer en dollars), limité aux cartes populaires : jouées dans au moins 2 % des decks Limitless des 30 derniers jours, ou cartes de collection d'au moins 30 € ; communes, peu communes et rares de base ignorées (leurs parallèles comptent), prix minimum 3 €. Recherche de n'importe quelle carte et fiche avec graphes de prix (1 mois, 3 mois, 1 an, tout), prix bas, moyennes 1/7/30 jours, plus haut et plus bas de la période. Historique Cardmarket construit nuit après nuit ; historique TCGplayer rattrapé depuis février 2024 via les archives TCGCSV.
 - **Tournois** : saisie de tes tournois en boutique (leader joué, leader adverse, victoire/défaite/nul, premier ou second à chaque ronde) ; bilan global et par leader, matchups du meilleur au pire, conseil premier/second.
 - **Stats du leader** (depuis un deck, une suggestion ou les tournois) : effet en français ; sur les tournois mondiaux des 30 derniers jours (Limitless) part de méta, taux de victoire, présence dans le top 25 %, matchups du meilleur au pire, meilleurs résultats et cartes les plus jouées (avec ce que tu possèdes), deck à créer en un clic ; conversion en phase finale sur les grands tournois (Egman) ; tes propres résultats.
 - **Export** : decklist au format simulateur (`4xOP01-001`) et liste des manquantes au format Wants de Cardmarket.
@@ -46,7 +47,7 @@ Chaque ligne stockée porte `updatedAt`, et les decks ont un identifiant unique 
 
 ```bash
 npm install
-npm run cards:sample && npm run meta:sample && npm run prices:sample && npm run limitless:sample && npm run decks:sample   # petit jeu de cartes et de decks de test (ou `npm run cards` pour la vraie base, ~2 min)
+npm run cards:sample && npm run meta:sample && npm run prices:sample && npm run market:sample && npm run limitless:sample && npm run decks:sample   # petit jeu de cartes et de decks de test (ou `npm run cards` pour la vraie base, ~2 min)
 npm run dev            # http://localhost:5173
 npm test
 npm run build
@@ -61,6 +62,7 @@ scripts/fetch-meta.mjs      decks des tournois récents (Egman) → public/data/
 scripts/fetch-limitless.mjs stats par leader + decks bien classés (Limitless) → leader-stats.json, limitless-decks.json
 scripts/fetch-topdecks.mjs  decks de tournois locaux (One Piece Top Decks) → public/data/topdecks-decks.json
 scripts/fetch-prices.mjs    guide des prix public Cardmarket → public/data/prices.json
+scripts/fetch-market.mjs    prix Cardmarket + TCGplayer, historique (branche market-data) → public/data/market.json, market-history/
 src/lib/decklist.ts         lecture des formats de decklist, exports simulateur / Cardmarket
 src/lib/completion.ts       calcul de complétion
 src/lib/db.ts               base locale, sauvegarde
@@ -73,7 +75,7 @@ src/pages/                  écrans Collection, Decks, Détail d'un deck, Régla
 - Cartes et images : [liste officielle des cartes](https://en.onepiece-cardgame.com/cardlist/) (Bandai). Les images sont chargées depuis le site officiel puis gardées en cache sur l'appareil.
 - Textes français : [liste officielle FR](https://fr.onepiece-cardgame.com/cardlist/) (Bandai).
 - Statistiques de tournois : [API publique de Limitless](https://docs.limitlesstcg.com/developer.html) (tournois en ligne et en boutique), [Egman Deck Builder](https://deckbuilder.egmanevents.com/optcg) (grands tournois), [One Piece Top Decks](https://onepiecetopdecks.com/deck-list/) (tournois locaux, deux pages lues par nuit). Aucun nom de joueur n'est conservé.
-- Prix : guide des prix public de Cardmarket.
+- Prix : guide des prix public de Cardmarket ; prix TCGplayer via [TCGCSV](https://tcgcsv.com) (copie quotidienne publique, archives depuis février 2024). L'historique est gardé sur la branche `market-data` (un seul commit, remplacé chaque nuit).
 - Application personnelle non officielle. ONE PIECE CARD GAME, les noms, textes et images des cartes appartiennent à Eiichiro Oda / Shueisha / Toei Animation / Bandai.
 
 ## Versions et nouveautés

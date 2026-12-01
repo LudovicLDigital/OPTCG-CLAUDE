@@ -7,6 +7,7 @@ export const TABS = [
   { id: 'decks', label: 'Decks', path: '/decks' },
   { id: 'suggestions', label: 'Suggestions', path: '/suggestions' },
   { id: 'valeur', label: 'Valeur', path: '/valeur' },
+  { id: 'marche', label: 'Marché', path: '/marche' },
   { id: 'tournois', label: 'Tournois', path: '/tournois' },
 ] as const
 

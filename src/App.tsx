@@ -9,6 +9,8 @@ import { SuggestionsPage } from "./pages/SuggestionsPage";
 import { ValuePage } from "./pages/ValuePage";
 import { TournamentsPage } from "./pages/TournamentsPage";
 import { LeaderPage } from "./pages/LeaderPage";
+import { MarketPage } from "./pages/MarketPage";
+import { MarketCardPage } from "./pages/MarketCardPage";
 import { CardViewerProvider } from "./components/CardViewer";
 import { TopNav } from "./components/TopNav";
 
@@ -49,6 +51,11 @@ export default function App() {
                 element={<SuggestionsPage index={index} />}
               />
               <Route path="/valeur" element={<ValuePage index={index} />} />
+              <Route path="/marche" element={<MarketPage index={index} />} />
+              <Route
+                path="/marche/:id"
+                element={<MarketCardPage index={index} />}
+              />
               <Route
                 path="/tournois"
                 element={<TournamentsPage index={index} />}
