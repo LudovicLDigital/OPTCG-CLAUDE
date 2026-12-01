@@ -2,9 +2,8 @@ import { useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { CardIndex } from '../lib/cards'
 import { useCollection, usePref } from '../lib/hooks'
-import { SOURCE_LABEL, cardmarketUrl, money, pct, playShares, seriesStats, tcgplayerUrl, useMarket, useMarketHistory, type MarketCard, type SeriesStats, type Source } from '../lib/market'
+import { SOURCE_LABEL, cardmarketUrl, money, pct, usePlayShares, seriesStats, tcgplayerUrl, useMarket, useMarketHistory, type MarketCard, type SeriesStats, type Source } from '../lib/market'
 import type { Card } from '../lib/types'
-import { useWorldStats } from '../lib/worldStats'
 import { CardImage, ColorDot } from '../components/CardView'
 import { PriceChart } from '../components/PriceChart'
 
@@ -26,10 +25,9 @@ function MarketCard({ card, index }: { card: Card; index: CardIndex }) {
   const navigate = useNavigate()
   const { data: market } = useMarket()
   const { data: history, error: historyError } = useMarketHistory(card)
-  const { data: world } = useWorldStats()
   const { byId } = useCollection()
   const [days, setDays] = usePref<number>('mkt.range', 90)
-  const share = useMemo(() => playShares(world).get(card.code), [world, card.code])
+  const share = usePlayShares().get(card.code)
   const m = market?.cards[card.id]
   const variants = index.variants.get(card.code) ?? [card]
   const cm = useMemo(() => seriesStats(history?.cm, card.id, days), [history, card.id, days])

@@ -7,6 +7,7 @@ import { saveDeck } from '../lib/db'
 import { useCollection, useDecks, useTournaments, usePref } from '../lib/hooks'
 import { useLeaders } from '../lib/leaders'
 import { useMetaDecks } from '../lib/meta'
+import { addLists, majorLeaderStats, useMajorEvents } from '../lib/majors'
 import { leaderRecord, metaCardStats, typicalList, worldCardStats, worldMatchups, type MetaCardStat } from '../lib/stats'
 import type { CardCounts } from '../lib/types'
 import { useFrenchTexts, useWorldStats, winRate } from '../lib/worldStats'
@@ -27,6 +28,7 @@ export function LeaderPage({ index }: { index: CardIndex }) {
   const { data: meta } = useMetaDecks()
   const { data: world, error: worldError } = useWorldStats()
   const { data: fr } = useFrenchTexts()
+  const { data: majors } = useMajorEvents()
   const leaders = useLeaders(index, meta?.leaders)
   const [logging, setLogging] = useState(false)
   const [showAll, setShowAll] = useState(false)
@@ -44,10 +46,17 @@ export function LeaderPage({ index }: { index: CardIndex }) {
   const rank = world && w ? Object.values(world.leaders).filter((x) => x.players > w.players).length + 1 : null
   const wr = w ? winRate(w.wins, w.losses) : null
   const matchups = w ? worldMatchups(w.matchups, code) : []
-  // Cartes : decklists Limitless, sinon listes du top 8 Egman
+  // Régionaux et autres grands tournois officiels (Egman)
+  const major = majors ? majorLeaderStats(majors.events, code) : null
+  // Cartes : decklists Limitless + listes classées des régionaux, sinon listes du top 8 Egman
   const egman = meta ? metaCardStats(meta.decks, code) : null
-  const cards: MetaCardStat[] = w?.decklists ? worldCardStats(w.cards, w.decklists) : (egman?.cards ?? [])
-  const cardsSource = w?.decklists ? `${w.decklists} decklists` : egman?.placings ? `${egman.placings} listes du top 8 (grands tournois)` : null
+  const merged = addLists(w?.cards, w?.decklists ?? 0, major?.lists ?? [])
+  const cards: MetaCardStat[] = merged.decklists ? worldCardStats(merged.cards, merged.decklists) : (egman?.cards ?? [])
+  const cardsSource = merged.decklists
+    ? [w?.decklists ? `${w.decklists} decklists en ligne` : '', major?.lists.length ? `${major.lists.length} des régionaux` : ''].filter(Boolean).join(' + ')
+    : egman?.placings
+      ? `${egman.placings} listes du top 8 (grands tournois)`
+      : null
   const typical = typicalList(cards)
   const typicalSize = Object.values(typical).reduce((s, n) => s + n, 0)
   const typicalComp = typicalSize ? deckCompletion({ leader: code, cards: typical }, byCode) : null
@@ -217,20 +226,76 @@ export function LeaderPage({ index }: { index: CardIndex }) {
         </>
       )}
 
-      {meta && (
-        <>
-          <h3 className="small muted">Grands tournois {meta.since && <span>(depuis le {fmtDate(meta.since)})</span>}</h3>
-          <p className="small">
-            {pop ? (
+      <h2>
+        Régionaux et grands tournois officiels {majors?.since && <span className="muted small">· depuis le {fmtDate(majors.since)}</span>}
+      </h2>
+      {major && major.allEvents > 0 ? (
+        major.events === 0 ? (
+          <p className="muted small">Ce leader n'apparaît dans aucun des {major.allEvents} grands tournois recensés sur la période.</p>
+        ) : (
+          <>
+            <div className="stat-grid four">
+              <div className="stat">
+                <span className="muted small">Part de méta</span>
+                <strong>{major.total ? `${((major.entries / major.total) * 100).toFixed(1)}%` : '—'}</strong>
+                <span className="muted small">{major.entries} joueurs</span>
+              </div>
+              <div className="stat">
+                <span className="muted small">Phase finale</span>
+                <strong>{major.topCut}</strong>
+                <span className="muted small">{major.entries ? `${Math.round((major.topCut / major.entries) * 100)}% de conversion` : 'qualifiés'}</span>
+              </div>
+              <div className="stat">
+                <span className="muted small">Tournois</span>
+                <strong>{major.events}</strong>
+                <span className="muted small">sur {major.allEvents} recensés</span>
+              </div>
+              <div className="stat">
+                <span className="muted small">Listes classées</span>
+                <strong>{major.lists.length}</strong>
+                <span className="muted small">publiées</span>
+              </div>
+            </div>
+            {major.best.length > 0 && (
               <>
-                {pop.entries} joueurs sur {pop.events} tournoi{pop.events > 1 ? 's' : ''}, {pop.topCut} qualifiés en phase finale
-                {pop.entries ? ` (${Math.round((pop.topCut / pop.entries) * 100)}% de conversion)` : ''}. {egman?.placings ? `${egman.placings} liste${egman.placings > 1 ? 's' : ''} classée${egman.placings > 1 ? 's' : ''} dans le top 8.` : ''}
+                <h3 className="small muted">Meilleurs résultats</h3>
+                <div className="best-list">
+                  {major.best.map((b, i) => (
+                    <div key={i} className="best-row">
+                      <span className="place">
+                        {b.placement}
+                        {b.placement === 1 ? 'er' : 'e'}
+                        {b.event.players ? `/${b.event.players}` : ''}
+                      </span>
+                      <span className="grow row-text">
+                        <span className="row-name">{b.event.name}</span>
+                        <span className="muted small">{fmtDate(b.event.date)}</span>
+                      </span>
+                      {b.event.url && (
+                        <a className="btn ghost" href={b.event.url} target="_blank" rel="noreferrer">
+                          Tournoi
+                        </a>
+                      )}
+                      {b.cards && (
+                        <button className="btn" onClick={() => createDeck(`${nameFr || card.name} (${b.placement}e ${b.event.name})`, b.cards!, b.event.url ?? b.event.name)}>
+                          Créer ce deck
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
               </>
-            ) : (
-              'Pas dans les leaders recensés par Egman sur la période.'
             )}
+          </>
+        )
+      ) : (
+        meta && (
+          <p className="small">
+            {pop
+              ? `${pop.entries} joueurs sur ${pop.events} tournoi${pop.events > 1 ? 's' : ''}, ${pop.topCut} qualifiés en phase finale${pop.entries ? ` (${Math.round((pop.topCut / pop.entries) * 100)}% de conversion)` : ''}.`
+              : 'Pas dans les leaders recensés par Egman sur la période.'}
           </p>
-        </>
+        )
       )}
 
       <h2>Mes résultats</h2>
@@ -249,7 +314,7 @@ export function LeaderPage({ index }: { index: CardIndex }) {
       )}
 
       <p className="muted small sources">
-        Sources : {world?.source ?? 'Limitless'} (tournois en ligne et en boutique de {world?.minPlayers ?? 8} joueurs ou plus), Egman Deck Builder (grands tournois), mises à jour chaque nuit. Premier ou second : aucune donnée de tournoi publique ne l'enregistre ; tes propres stats ci-dessus, ou les{' '}
+        Sources : {world?.source ?? 'Limitless'} (tournois en ligne et en boutique de {world?.minPlayers ?? 8} joueurs ou plus), Egman Deck Builder (régionaux, championnats et autres grands tournois), mises à jour chaque nuit. Premier ou second : aucune donnée de tournoi publique ne l'enregistre ; tes propres stats ci-dessus, ou les{' '}
         <a className="link" href="https://oplaytcg.com/en/meta-stats" target="_blank" rel="noreferrer">
           stats du simulateur OPlayTCG
         </a>
