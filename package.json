@@ -13,7 +13,7 @@
     "test": "vitest run",
     "images": "node scripts/fetch-images.mjs",
     "meta": "node scripts/fetch-meta.mjs",
-    "data": "npm run meta && npm run prices && npm run limitless && npm run topdecks && npm run cards-fr && npm run ping",
+    "data": "npm run meta && npm run prices && npm run limitless && npm run topdecks && npm run cards-fr && npm run market && npm run ping",
     "meta:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-meta.json','public/data/meta-decks.json')\"",
     "prices": "node scripts/fetch-prices.mjs",
     "prices:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-prices.json','public/data/prices.json')\"",
@@ -22,6 +22,8 @@
     "limitless:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-leader-stats.json','public/data/leader-stats.json');require('fs').copyFileSync('scripts/__fixtures__/sample-cards-fr.json','public/data/cards-fr.json')\"",
     "ping": "node scripts/ping-supabase.mjs",
     "topdecks": "node scripts/fetch-topdecks.mjs",
+    "market": "node scripts/fetch-market.mjs",
+    "market:sample": "node -e \"const fs=require('fs');fs.copyFileSync('scripts/__fixtures__/sample-market.json','public/data/market.json');fs.cpSync('scripts/__fixtures__/sample-market-history','public/data/market-history',{recursive:true})\"",
     "decks:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-limitless-decks.json','public/data/limitless-decks.json');require('fs').copyFileSync('scripts/__fixtures__/sample-topdecks-decks.json','public/data/topdecks-decks.json')\""
   },
   "dependencies": {
