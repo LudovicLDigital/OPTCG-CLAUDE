@@ -12,6 +12,7 @@ import { variantLabel } from '../lib/deck'
 import { ImportDialog } from '../components/ImportDialog'
 import { byPlayShare, playShares } from '../lib/market'
 import { useWorldStats } from '../lib/worldStats'
+import { ScanDialog } from '../components/ScanDialog'
 
 const PAGE = 120
 
@@ -28,6 +29,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
   const [view, setView] = usePref<'grid' | 'list'>('col.view', 'grid')
   const [limit, setLimit] = useState(PAGE)
   const [importing, setImporting] = useState(false)
+  const [scanning, setScanning] = useState(false)
   const [bulk, setBulk] = useState(false)
   const [toast, setToast] = useState('')
   const { data: prices } = usePrices()
@@ -95,6 +97,9 @@ export function CollectionPage({ index }: { index: CardIndex }) {
         <div className="row wrap end">
           <button className={`btn ${bulk ? 'on-toggle' : ''}`} aria-pressed={bulk} onClick={() => setBulk((b) => !b)}>
             {bulk ? 'Retour à la collection' : 'Voir mon bulk'}
+          </button>
+          <button className="btn" onClick={() => setScanning(true)}>
+            Scanner
           </button>
           <button className="btn primary" onClick={() => setImporting(true)}>
             Importer une liste
@@ -207,6 +212,8 @@ export function CollectionPage({ index }: { index: CardIndex }) {
       )}
 
       {toast && <div className="toast">{toast}</div>}
+
+      {scanning && <ScanDialog index={index} onClose={() => setScanning(false)} />}
 
       {importing && (
         <ImportDialog
