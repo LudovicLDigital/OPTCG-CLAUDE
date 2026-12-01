@@ -55,16 +55,7 @@ export interface Deck extends Syncable {
   cards: CardCounts
   notes?: string
   source?: string
-  /** Plan de jeu par leader adverse (code) : premier ou second choisi à la main, et une note. */
-  matchupPlans?: Record<string, MatchupPlan>
   createdAt: number
-}
-
-/** Ce que je compte faire contre un leader adverse avec ce deck. */
-export interface MatchupPlan {
-  /** `null` = pas de choix manuel : le conseil vient de mes parties */
-  order: 'first' | 'second' | null
-  note: string
 }
 
 /** Un match d'un tournoi : adversaire (leader), résultat, et si j'ai commencé ou non. */
@@ -75,11 +66,9 @@ export interface Round {
   order: 'first' | 'second' | null
 }
 
-/** Un tournoi en boutique (ou en ligne) joué avec un leader, ou une partie libre (`kind: 'casual'`, une seule ronde). */
+/** Un tournoi en boutique (ou en ligne) joué avec un leader. */
 export interface Tournament extends Syncable {
   id: string
-  /** Absent = tournoi (lignes créées avant les parties libres) */
-  kind?: 'tournament' | 'casual'
   date: string // AAAA-MM-JJ
   name: string
   leader: string

@@ -34,7 +34,7 @@ export function TournamentDialog({ tournament, defaults, index, leaders, decks, 
 
   async function save() {
     if (!leader) return
-    await saveTournament({ id: tournament?.id, createdAt: tournament?.createdAt, kind: tournament?.kind, date, name: name.trim() || 'Tournoi', leader, deckId, rounds, placement: num(placement), players: num(players), notes: notes.trim() })
+    await saveTournament({ id: tournament?.id, createdAt: tournament?.createdAt, date, name: name.trim() || 'Tournoi', leader, deckId, rounds, placement: num(placement), players: num(players), notes: notes.trim() })
     onClose()
   }
 

@@ -11,9 +11,7 @@ import { leaderRecord, metaCardStats, typicalList, worldCardStats, worldMatchups
 import type { CardCounts } from '../lib/types'
 import { useFrenchTexts, useWorldStats, winRate } from '../lib/worldStats'
 import { CardImage, ColorDot, ProgressBar } from '../components/CardView'
-import { OrderTip, StatBox, WorldMatchupBars } from '../components/Stats'
-import { GameDialog } from '../components/GameDialog'
-import { MatchupTable } from '../components/MatchupTable'
+import { MatchupList, OrderTip, StatBox, WorldMatchupBars } from '../components/Stats'
 import { TournamentDialog } from '../components/TournamentDialog'
 
 const SHOWN = 20
@@ -31,7 +29,6 @@ export function LeaderPage({ index }: { index: CardIndex }) {
   const { data: fr } = useFrenchTexts()
   const leaders = useLeaders(index, meta?.leaders)
   const [logging, setLogging] = useState(false)
-  const [game, setGame] = useState<{ opponent: string | null } | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [minGames, setMinGames] = usePref('leader.minGames', 5)
   const navigate = useNavigate()
@@ -78,9 +75,6 @@ export function LeaderPage({ index }: { index: CardIndex }) {
           <div className="row wrap">
             <button className="btn primary" onClick={() => setLogging(true)}>
               Noter un tournoi
-            </button>
-            <button className="btn" onClick={() => setGame({ opponent: null })}>
-              Noter une partie
             </button>
             {myDecks.map((d) => (
               <Link key={d.id} className="btn" to={`/decks/${d.id}`}>
@@ -240,31 +234,28 @@ export function LeaderPage({ index }: { index: CardIndex }) {
       )}
 
       <h2>Mes résultats</h2>
-      {mine.all.games === 0 ? (
-        <p className="muted small">Aucune partie notée avec ce leader. « Noter un tournoi » après ta prochaine boutique, ou « Noter une partie » après un match libre, pour voir tes propres matchups ici.</p>
+      {mine.tournaments === 0 ? (
+        <p className="muted small">Aucun tournoi noté avec ce leader. « Noter un tournoi » après ta prochaine boutique pour voir tes propres matchups ici.</p>
       ) : (
         <>
           <div className="stat-grid">
-            <StatBox title={`Global · ${[mine.tournaments && `${mine.tournaments} tournoi${mine.tournaments > 1 ? 's' : ''}`, mine.casual && `${mine.casual} partie${mine.casual > 1 ? 's' : ''} libre${mine.casual > 1 ? 's' : ''}`].filter(Boolean).join(', ')}`} r={mine.all} />
+            <StatBox title={`Global · ${mine.tournaments} tournoi${mine.tournaments > 1 ? 's' : ''}`} r={mine.all} />
             <StatBox title="En premier" r={mine.first} />
             <StatBox title="En second" r={mine.second} />
           </div>
           <OrderTip first={mine.first} second={mine.second} />
-          <h3 className="small muted">Matchups : premier ou second ?</h3>
-          <MatchupTable matchups={mine.matchups} index={index} onLog={(opponent) => setGame({ opponent })} />
-          {myDecks.length > 0 && <p className="muted small">Pour fixer ton choix et écrire une note par adversaire, ouvre la section Matchups de ton deck.</p>}
+          <MatchupList matchups={mine.matchups} index={index} />
         </>
       )}
 
       <p className="muted small sources">
-        Sources : {world?.source ?? 'Limitless'} (tournois en ligne et en boutique de {world?.minPlayers ?? 8} joueurs ou plus), Egman Deck Builder (grands tournois), mises à jour chaque nuit. Premier ou second : aucune donnée de tournoi publique ne l'enregistre, et OPlayTCG n'autorise pas la réutilisation automatique de ses stats ; tes propres stats ci-dessus, ou les{' '}
+        Sources : {world?.source ?? 'Limitless'} (tournois en ligne et en boutique de {world?.minPlayers ?? 8} joueurs ou plus), Egman Deck Builder (grands tournois), mises à jour chaque nuit. Premier ou second : aucune donnée de tournoi publique ne l'enregistre ; tes propres stats ci-dessus, ou les{' '}
         <a className="link" href="https://oplaytcg.com/en/meta-stats" target="_blank" rel="noreferrer">
           stats du simulateur OPlayTCG
         </a>
         .
       </p>
 
-      {game && <GameDialog defaults={{ leader: code, deckId: myDecks[0]?.id ?? null, opponent: game.opponent }} index={index} leaders={leaders} decks={decks} onClose={() => setGame(null)} />}
       {logging && <TournamentDialog defaults={{ leader: code, deckId: myDecks[0]?.id ?? null }} index={index} leaders={leaders} decks={decks} onClose={() => setLogging(false)} />}
     </section>
   )

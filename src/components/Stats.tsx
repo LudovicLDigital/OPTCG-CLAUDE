@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { CardIndex } from '../lib/cards'
-import { recordText, type Record3, type WorldMatchup } from '../lib/stats'
+import { recordText, type Matchup, type Record3, type WorldMatchup } from '../lib/stats'
 import { ColorDot } from './CardView'
 
 export function WinRate({ r }: { r: Record3 }) {
@@ -32,6 +32,28 @@ export function OrderTip({ first, second, min = 3 }: { first: Record3; second: R
     <p className="tip">
       Tu gagnes plus souvent en <strong>{diff > 0 ? 'premier' : 'second'}</strong> ({diff > 0 ? first.winRate : second.winRate}% contre {diff > 0 ? second.winRate : first.winRate}%) : si tu gagnes le choix, {diff > 0 ? 'commence' : 'laisse commencer'}.
     </p>
+  )
+}
+
+export function MatchupList({ matchups, index }: { matchups: Matchup[]; index: CardIndex }) {
+  if (!matchups.length) return <p className="muted small">Indique le leader adverse de tes rondes pour voir tes matchups.</p>
+  return (
+    <div className="card-list">
+      {matchups.map((m) => {
+        const c = index.byCode.get(m.opponent)
+        return (
+          <Link key={m.opponent} to={`/leader/${m.opponent}`} className="list-row owned">
+            <ColorDot colors={c?.colors ?? []} />
+            <code>{m.opponent}</code>
+            <span className="grow row-name">{c?.name ?? m.opponent}</span>
+            <span className="muted small">{recordText(m)}</span>
+            <strong className="price">
+              <WinRate r={m} />
+            </strong>
+          </Link>
+        )
+      })}
+    </div>
   )
 }
 

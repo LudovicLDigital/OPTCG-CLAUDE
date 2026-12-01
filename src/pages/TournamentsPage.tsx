@@ -9,7 +9,6 @@ import { CardImage, ColorDot } from '../components/CardView'
 import { useLeaders } from '../lib/leaders'
 import { OrderTip, StatBox, WinRate } from '../components/Stats'
 import { TournamentDialog } from '../components/TournamentDialog'
-import { GameDialog } from '../components/GameDialog'
 
 export function TournamentsPage({ index }: { index: CardIndex }) {
   const tournaments = useTournaments()
@@ -17,13 +16,9 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
   const { data: meta } = useMetaDecks()
   const leaders = useLeaders(index, meta?.leaders)
   const [editing, setEditing] = useState<Tournament | 'new' | null>(null)
-  const [game, setGame] = useState<Tournament | 'new' | null>(null)
-  const open = (t: Tournament) => (t.kind === 'casual' ? setGame(t) : setEditing(t))
 
   const list = tournaments ?? []
   const all = leaderRecord(list, null)
-  const events = list.filter((t) => t.kind !== 'casual')
-  const games = list.filter((t) => t.kind === 'casual')
   const myLeaders = [...new Set(list.map((t) => t.leader))]
     .map((code) => ({ code, rec: leaderRecord(list, code) }))
     .sort((a, b) => b.rec.all.games - a.rec.all.games)
@@ -33,24 +28,19 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
       <header className="page-head">
         <div>
           <h1>Tournois</h1>
-          <p className="muted small">Tes résultats en boutique et tes parties libres, par leader. Tout reste sur cet appareil (et dans la sauvegarde).</p>
+          <p className="muted small">Tes résultats en boutique, par leader. Tout reste sur cet appareil (et dans la sauvegarde).</p>
         </div>
-        <div className="row wrap">
-          <button className="btn" onClick={() => setGame('new')}>
-            Noter une partie
-          </button>
-          <button className="btn primary" onClick={() => setEditing('new')}>
-            Nouveau tournoi
-          </button>
-        </div>
+        <button className="btn primary" onClick={() => setEditing('new')}>
+          Nouveau tournoi
+        </button>
       </header>
 
-      {tournaments && list.length === 0 && <p className="empty">Aucun tournoi ni partie pour l'instant. Après ta prochaine boutique, note tes rondes ; après un match libre, note la partie : leader adverse, victoire ou défaite, premier ou second.</p>}
+      {tournaments && list.length === 0 && <p className="empty">Aucun tournoi pour l'instant. Après ta prochaine boutique, note tes rondes : leader adverse, victoire ou défaite, premier ou second.</p>}
 
       {list.length > 0 && (
         <>
           <div className="stat-grid">
-            <StatBox title={`Global · ${[events.length && `${events.length} tournoi${events.length > 1 ? 's' : ''}`, games.length && `${games.length} partie${games.length > 1 ? 's' : ''}`].filter(Boolean).join(', ')}`} r={all.all} />
+            <StatBox title={`Global · ${list.length} tournoi${list.length > 1 ? 's' : ''}`} r={all.all} />
             <StatBox title="En premier" r={all.first} />
             <StatBox title="En second" r={all.second} />
           </div>
@@ -66,7 +56,7 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
                   <div className="grow">
                     <strong>{c?.name ?? code}</strong>
                     <div className="muted small">
-                      {code} · {rec.all.games} match{rec.all.games > 1 ? 's' : ''} · {recordText(rec.all)}
+                      {code} · {rec.tournaments} tournoi{rec.tournaments > 1 ? 's' : ''} · {recordText(rec.all)}
                     </div>
                     {rec.matchups[0] && (
                       <div className="muted small ellipsis">
@@ -83,13 +73,13 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
             })}
           </div>
 
-          {events.length > 0 && <h2>Historique des tournois</h2>}
+          <h2>Historique</h2>
           <div className="card-list">
-            {events.map((t) => {
+            {list.map((t) => {
               const c = index.byCode.get(t.leader)
               const r = record(t.rounds)
               return (
-                <button key={t.id} type="button" className="list-row owned row-button" onClick={() => open(t)}>
+                <button key={t.id} type="button" className="list-row owned row-button" onClick={() => setEditing(t)}>
                   <ColorDot colors={c?.colors ?? []} />
                   <span className="grow row-text">
                     <span className="row-name">
@@ -108,36 +98,6 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
         </>
       )}
 
-      {games.length > 0 && (
-        <>
-          <h2>Parties libres</h2>
-          <div className="card-list">
-            {games.slice(0, 50).map((t) => {
-              const r = t.rounds[0]
-              const c = index.byCode.get(t.leader)
-              const o = r?.opponent ? index.byCode.get(r.opponent) : undefined
-              return (
-                <button key={t.id} type="button" className="list-row owned row-button" onClick={() => open(t)}>
-                  <ColorDot colors={c?.colors ?? []} />
-                  <span className="grow row-text">
-                    <span className="row-name">
-                      {c?.name ?? t.leader} contre {o?.name ?? r?.opponent ?? '?'}
-                    </span>
-                    <span className="muted small">
-                      {new Date(`${t.date}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
-                      {r?.order ? ` · en ${r.order === 'first' ? '1er' : '2e'}` : ''}
-                      {t.notes ? ` · ${t.notes}` : ''}
-                    </span>
-                  </span>
-                  <strong className={`price ${r?.result === 'W' ? 'wr-good' : r?.result === 'L' ? 'wr-bad' : ''}`}>{r?.result === 'W' ? 'V' : r?.result === 'L' ? 'D' : 'N'}</strong>
-                </button>
-              )
-            })}
-          </div>
-        </>
-      )}
-
-      {game && <GameDialog game={game === 'new' ? undefined : game} defaults={game === 'new' ? { leader: list[0]?.leader, deckId: list[0]?.deckId ?? null } : undefined} index={index} leaders={leaders} decks={decks} onClose={() => setGame(null)} />}
       {editing && <TournamentDialog tournament={editing === 'new' ? undefined : editing} defaults={editing === 'new' ? { leader: list[0]?.leader, deckId: list[0]?.deckId ?? null } : undefined} index={index} leaders={leaders} decks={decks} onClose={() => setEditing(null)} />}
     </section>
   )

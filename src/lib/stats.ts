@@ -22,27 +22,10 @@ export const recordText = (r: Record3) => `${r.w}V-${r.l}D${r.d ? `-${r.d}N` : '
 
 export interface Matchup extends Record3 {
   opponent: string
-  first: Record3
-  second: Record3
-}
-
-export type OrderAdvice = { order: 'first' | 'second' | 'even'; first: number; second: number } | null
-
-/**
- * Conseil premier/second d'après mes matchs : seulement avec au moins `min` matchs de chaque côté.
- * Moins de 5 points d'écart = « peu importe ».
- */
-export function orderAdvice(first: Record3, second: Record3, min = 3): OrderAdvice {
-  if (first.games < min || second.games < min || first.winRate == null || second.winRate == null) return null
-  const diff = first.winRate - second.winRate
-  return { order: Math.abs(diff) < 5 ? 'even' : diff > 0 ? 'first' : 'second', first: first.winRate, second: second.winRate }
 }
 
 export interface LeaderRecord {
-  /** Nombre de tournois (hors parties libres) */
   tournaments: number
-  /** Nombre de parties libres */
-  casual: number
   all: Record3
   first: Record3
   second: Record3
@@ -50,17 +33,16 @@ export interface LeaderRecord {
   matchups: Matchup[]
 }
 
-/** Bilan de mes tournois et parties libres avec un leader (ou tous mes leaders si `leader` est null). */
+/** Bilan de mes tournois avec un leader (ou tous mes leaders si `leader` est null). */
 export function leaderRecord(tournaments: Tournament[], leader: string | null): LeaderRecord {
   const mine = tournaments.filter((t) => !t.deletedAt && (leader == null || t.leader === leader))
   const rounds = mine.flatMap((t) => t.rounds)
   const byOpp = new Map<string, Round[]>()
   for (const r of rounds) if (r.opponent) byOpp.set(r.opponent, [...(byOpp.get(r.opponent) ?? []), r])
-  const matchups = [...byOpp].map(([opponent, rs]) => ({ opponent, ...record(rs), first: record(rs.filter((r) => r.order === 'first')), second: record(rs.filter((r) => r.order === 'second')) }))
+  const matchups = [...byOpp].map(([opponent, rs]) => ({ opponent, ...record(rs) }))
   matchups.sort((a, b) => (b.winRate ?? 0) - (a.winRate ?? 0) || b.games - a.games || a.opponent.localeCompare(b.opponent))
   return {
-    tournaments: mine.filter((t) => t.kind !== 'casual').length,
-    casual: mine.filter((t) => t.kind === 'casual').length,
+    tournaments: mine.length,
     all: record(rounds),
     first: record(rounds.filter((r) => r.order === 'first')),
     second: record(rounds.filter((r) => r.order === 'second')),
