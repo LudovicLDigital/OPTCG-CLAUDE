@@ -19,3 +19,5 @@ public/data/topdecks-decks.json
 # Onglet Marché (`npm run market`, ou `npm run market:sample`)
 public/data/market.json
 public/data/market-history
+# Moteur OCR du scan de cartes, copié depuis node_modules (`scripts/copy-ocr.mjs`)
+public/ocr

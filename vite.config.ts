@@ -31,6 +31,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // Moteur OCR du scan (~15 Mo au total) : téléchargé seulement si on ouvre le scanner.
+        globIgnores: ['ocr/**'],
         // L'app normale ne doit jamais répondre à la place de la version de test.
         navigateFallbackDenylist: [/\/staging\//],
         cacheId: staging ? 'optcg-staging' : 'optcg',
@@ -46,6 +48,12 @@ export default defineConfig({
             urlPattern: /\/data\/market-history\/[^/]+\.json$/,
             handler: 'StaleWhileRevalidate',
             options: { cacheName: staging ? 'staging-market-history' : 'market-history', expiration: { maxEntries: 200 } },
+          },
+          {
+            // Scan de cartes : moteur OCR et modèle, gardés après la première ouverture du scanner.
+            urlPattern: /\/ocr\/[^/]+$/,
+            handler: 'CacheFirst',
+            options: { cacheName: staging ? 'staging-ocr' : 'ocr', expiration: { maxEntries: 10 } },
           },
           {
             // Images des cartes : téléchargées une fois, puis gardées pour l'usage hors ligne.
