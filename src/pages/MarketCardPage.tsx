@@ -93,13 +93,6 @@ function MarketCard({ card, index }: { card: Card; index: CardIndex }) {
         </div>
       )}
 
-      <div className="graded">
-        <h2>Cartes gradées</h2>
-        <p className="muted small">
-          Pas encore disponible : aucune source gratuite ne publie les ventes de cartes gradées (PSA, BGS…). La population PSA est accessible avec un compte PSA ; on pourra l'ajouter dans une prochaine version.
-        </p>
-      </div>
-
       <div className="row wrap">
         <a className="btn ghost" href={cardmarketUrl(card)} target="_blank" rel="noreferrer">
           Voir sur Cardmarket
