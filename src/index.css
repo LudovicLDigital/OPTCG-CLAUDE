@@ -239,6 +239,7 @@ h3 { margin: 0.5rem 0 0; font-weight: 600; }
 .best-row .grow { flex: 1 1 55%; min-width: 0; }
 @media (max-width: 640px) { .best-row .row-text { flex-direction: column; } .best-row .btn { flex: 1; } }
 .badge.surplus { color: var(--ok); }
+.badge.play-share { color: var(--text); border: 1px solid var(--accent); }
 .btn.on-toggle { border-color: var(--accent); color: var(--accent); }
 
 /* Popup détail d'une carte */

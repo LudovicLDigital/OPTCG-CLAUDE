@@ -11,6 +11,8 @@ import { cardPrice, euros, usePrices, type CardPrice } from '../lib/prices'
 import { variantLabel } from '../lib/deck'
 import { ImportDialog } from '../components/ImportDialog'
 import { ScanDialog } from '../components/ScanDialog'
+import { byPlayShare, playShares } from '../lib/market'
+import { useWorldStats } from '../lib/worldStats'
 
 const PAGE = 120
 
@@ -31,6 +33,8 @@ export function CollectionPage({ index }: { index: CardIndex }) {
   const [bulk, setBulk] = useState(false)
   const [toast, setToast] = useState('')
   const { data: prices } = usePrices()
+  const { data: world } = useWorldStats()
+  const shares = useMemo(() => (bulk ? playShares(world) : new Map<string, number>()), [bulk, world])
 
   async function copy(text: string, label: string) {
     await navigator.clipboard.writeText(text)
@@ -41,7 +45,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
   const sets = useMemo(() => [...new Set(index.all.map((c) => c.set))].sort(setSort), [index])
 
   const filtered = useMemo(() => {
-    return index.all.filter((c) => {
+    const list = index.all.filter((c) => {
       if (bulk) {
         // Bulk : une ligne par carte (version de base), seulement au-delà de 4 exemplaires
         if (c.variant !== 0 || surplus(byCode, c.code) === 0) return false
@@ -55,7 +59,9 @@ export function CollectionPage({ index }: { index: CardIndex }) {
       if (q && !`${c.code} ${c.name} ${c.types.join(' ')}`.toLowerCase().includes(q)) return false
       return true
     })
-  }, [index, bulk, showVariants, color, set, category, ownedOnly, missingOnly, q, byId, byCode])
+    // Bulk : les cartes les plus jouées en tournoi d'abord (à revendre ou échanger en priorité)
+    return bulk ? byPlayShare(list, shares) : list
+  }, [index, bulk, showVariants, color, set, category, ownedOnly, missingOnly, q, byId, byCode, shares])
 
   const bulkInfo = useMemo(() => {
     if (!bulk) return null
@@ -151,7 +157,9 @@ export function CollectionPage({ index }: { index: CardIndex }) {
             </span>
           </div>
           <div className="row between">
-            <span className="muted small">Les filtres couleur, extension et catégorie s'appliquent. « Copier » donne le format Cardmarket, pratique pour mettre en vente.</span>
+            <span className="muted small">
+              Les cartes les plus jouées en tournoi passent en premier (part des decklists Limitless des 30 derniers jours{shares.size ? '' : ', données indisponibles pour le moment'}). Les filtres couleur, extension et catégorie s'appliquent. « Copier » donne le format Cardmarket, pratique pour mettre en vente.
+            </span>
             <button className="btn" disabled={!bulkInfo.cards} onClick={() => copy(bulkText(), 'Liste du bulk')}>
               Copier la liste
             </button>
@@ -192,7 +200,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
 
       <div className={view === 'grid' ? 'card-grid' : 'card-list'}>
         {filtered.slice(0, limit).map((card) => (
-          <CollectionItem key={card.id} card={card} view={view} qty={byId[card.id] ?? 0} totalForCode={byCode[card.code] ?? 0} showVariants={showVariants && !bulk} extraCount={bulk ? surplus(byCode, card.code) : 0} price={bulk ? cardPrice(card, prices, manualById) : undefined} />
+          <CollectionItem key={card.id} card={card} view={view} qty={byId[card.id] ?? 0} totalForCode={byCode[card.code] ?? 0} showVariants={showVariants && !bulk} extraCount={bulk ? surplus(byCode, card.code) : 0} price={bulk ? cardPrice(card, prices, manualById) : undefined} playShare={bulk ? shares.get(card.code) : undefined} />
         ))}
       </div>
       {filtered.length > limit && (
@@ -221,7 +229,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
   )
 }
 
-function CollectionItem({ card, view, qty, totalForCode, showVariants, extraCount = 0, price }: { card: Card; view: 'grid' | 'list'; qty: number; totalForCode: number; showVariants: boolean; extraCount?: number; price?: CardPrice }) {
+function CollectionItem({ card, view, qty, totalForCode, showVariants, extraCount = 0, price, playShare }: { card: Card; view: 'grid' | 'list'; qty: number; totalForCode: number; showVariants: boolean; extraCount?: number; price?: CardPrice; playShare?: number }) {
   const others = totalForCode - qty
   const extra = (
     <>
@@ -233,6 +241,11 @@ function CollectionItem({ card, view, qty, totalForCode, showVariants, extraCoun
       {extraCount > 0 && (
         <span className="badge surplus" title={`${totalForCode} exemplaires, ${extraCount} en trop au-delà de 4`}>
           {extraCount} en trop
+        </span>
+      )}
+      {playShare != null && playShare > 0 && (
+        <span className="badge play-share" title={`Jouée dans ${playShare.toLocaleString('fr-FR')} % des decks de tournoi (30 derniers jours)`}>
+          {playShare.toLocaleString('fr-FR')} % joué
         </span>
       )}
       {price && <PriceTag price={price} />}

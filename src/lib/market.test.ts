@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { playShares, seriesStats, topMovers, type MarketData } from './market'
+import { byPlayShare, playShares, seriesStats, topMovers, type MarketData } from './market'
 import type { Card } from './types'
 import type { WorldStats } from './worldStats'
 
@@ -22,6 +22,14 @@ describe('playShares', () => {
     expect(s.get('A')).toBe(87.5)
     expect(s.get('B')).toBe(25)
     expect(s.get('L1')).toBe(75)
+  })
+})
+
+describe('byPlayShare', () => {
+  it('les plus jouées d\'abord, ordre d\'origine conservé à égalité', () => {
+    const list = ['X', 'A', 'Y', 'B'].map((code) => ({ code }))
+    const shares = new Map([['A', 12.5], ['B', 40]])
+    expect(byPlayShare(list, shares).map((c) => c.code)).toEqual(['B', 'A', 'X', 'Y'])
   })
 })
 
