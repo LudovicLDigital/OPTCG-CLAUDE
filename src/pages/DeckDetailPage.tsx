@@ -6,7 +6,12 @@ import { CATEGORY_FR, CATEGORY_ORDER } from '../lib/cards'
 import { deckCompletion, type CompletionLine } from '../lib/completion'
 import { changeCodeQty, db, deleteDeck, renameDeck, saveDeck } from '../lib/db'
 import { formatCardmarketWants, formatDecklist } from '../lib/decklist'
-import { useCollection, useDecks, usePref, usageByCode } from '../lib/hooks'
+import { useCollection, useDecks, usePref, usageByCode, useTournaments } from '../lib/hooks'
+import { useLeaders } from '../lib/leaders'
+import { useMetaDecks } from '../lib/meta'
+import { leaderRecord } from '../lib/stats'
+import { GameDialog } from '../components/GameDialog'
+import { MatchupTable } from '../components/MatchupTable'
 import type { Deck } from '../lib/types'
 import { CardImage, CardName, ColorDot, ProgressBar, QtyStepper } from '../components/CardView'
 import { ImportDialog } from '../components/ImportDialog'
@@ -24,12 +29,17 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
   const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState(false)
   const [toast, setToast] = useState('')
+  const [logging, setLogging] = useState<{ opponent: string | null } | null>(null)
+  const tournaments = useTournaments() ?? []
+  const { data: meta } = useMetaDecks()
+  const leaders = useLeaders(index, meta?.leaders)
   const navigate = useNavigate()
 
   if (deck === undefined) return <p className="muted">Chargement…</p>
   if (!deck || deck.deletedAt) return <p className="empty">Deck introuvable.</p>
 
   const comp = deckCompletion(deck, byCode)
+  const mine = deck.leader ? leaderRecord(tournaments, deck.leader) : null
   const others = usageByCode(decks.filter((d) => d.id !== deck.id))
   const name = (code: string) => index.byCode.get(code)?.name
   const category = (code: string) => index.byCode.get(code)?.category ?? 'Inconnue'
@@ -72,6 +82,11 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
           <Link className="btn" to={`/leader/${deck.leader}`}>
             Stats du leader
           </Link>
+        )}
+        {deck.leader && (
+          <a className="btn" href="#matchups">
+            Matchups
+          </a>
         )}
         <button className="btn" onClick={() => copy(deckText(), 'Decklist')}>
           Copier la decklist
@@ -121,7 +136,26 @@ export function DeckDetailPage({ index }: { index: CardIndex }) {
         </div>
       ))}
 
+      {deck.leader && mine && (
+        <>
+          <div className="row between wrap" id="matchups">
+            <h2>
+              Matchups <span className="muted small">· premier ou second ?</span>
+            </h2>
+            <button className="btn primary" onClick={() => setLogging({ opponent: null })}>
+              Noter une partie
+            </button>
+          </div>
+          <p className="muted small">
+            D'après tes parties et tournois avec ce leader ({mine.all.games} partie{mine.all.games > 1 ? 's' : ''}). Ton choix et tes notes sont propres à ce deck.
+          </p>
+          <MatchupTable matchups={mine.matchups} index={index} leaders={leaders} plans={deck.matchupPlans} deckId={deck.id} onLog={(opponent) => setLogging({ opponent })} />
+        </>
+      )}
+
       {toast && <div className="toast">{toast}</div>}
+
+      {logging && deck.leader && <GameDialog defaults={{ leader: deck.leader, deckId: deck.id, opponent: logging.opponent }} index={index} leaders={leaders} decks={decks} onClose={() => setLogging(null)} />}
 
       {adding && <AddCardDialog deck={deck} index={index} onClose={() => setAdding(false)} />}
 

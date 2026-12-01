@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import type { CollectionEntry, Deck, Tournament } from './types'
+import type { CollectionEntry, Deck, MatchupPlan, Round, Tournament } from './types'
 import type { ParsedLine } from './decklist'
 import { DB_NAME } from './channel'
 
@@ -184,4 +184,21 @@ export async function saveTournament(t: Omit<Tournament, 'updatedAt' | 'createdA
 
 export async function deleteTournament(id: string) {
   await db.tournaments.update(id, { deletedAt: Date.now(), updatedAt: Date.now() })
+}
+
+/** Note une partie libre (hors tournoi) : une ligne de tournoi d'une seule ronde, synchronisée comme les autres. */
+export async function logGame(g: { date: string; leader: string; deckId: string | null; round: Round; notes?: string }) {
+  return saveTournament({ kind: 'casual', date: g.date, name: 'Partie libre', leader: g.leader, deckId: g.deckId, rounds: [g.round], placement: null, players: null, notes: g.notes?.trim() ?? '' })
+}
+
+/** Enregistre le plan de jeu d'un deck contre un leader adverse (`null` le retire de la fiche). */
+export async function setMatchupPlan(deckId: string, opponent: string, plan: MatchupPlan | null) {
+  await db.transaction('rw', db.decks, async () => {
+    const deck = await db.decks.get(deckId)
+    if (!deck) return
+    const plans = { ...deck.matchupPlans }
+    if (!plan) delete plans[opponent]
+    else plans[opponent] = { order: plan.order, note: plan.note.trim() }
+    await db.decks.update(deckId, { matchupPlans: plans, updatedAt: Date.now() })
+  })
 }
