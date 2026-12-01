@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { leaderRecord, metaCardStats, record, typicalList } from './stats'
-import type { Tournament } from './types'
+import { leaderRecord, metaCardStats, orderAdvice, record, typicalList } from './stats'
+import type { Round, Tournament } from './types'
 import type { MetaDeck } from './meta'
 
 const t = (leader: string, rounds: Tournament['rounds'], deletedAt: number | null = null): Tournament => ({
@@ -31,6 +31,29 @@ describe('stats', () => {
     expect(r.second).toMatchObject({ w: 1, l: 1, winRate: 50 })
     expect(r.matchups.map((m) => [m.opponent, m.winRate])).toEqual([['OP09-042', 100], ['OP17-039', 50]])
     expect(leaderRecord(list, null).all.games).toBe(5)
+  })
+
+  it('sépare 1er et 2e par matchup et compte les parties libres à part', () => {
+    const game = (opponent: string, result: 'W' | 'L', order: 'first' | 'second'): Tournament => ({ ...t('OP18-060', [{ opponent, result, order }]), kind: 'casual' })
+    const list = [
+      t('OP18-060', [{ opponent: 'OP09-042', result: 'W', order: 'first' }]),
+      game('OP09-042', 'W', 'first'),
+      game('OP09-042', 'L', 'second'),
+    ]
+    const r = leaderRecord(list, 'OP18-060')
+    expect(r.tournaments).toBe(1)
+    expect(r.casual).toBe(2)
+    const m = r.matchups[0]
+    expect(m.first).toMatchObject({ w: 2, l: 0, winRate: 100 })
+    expect(m.second).toMatchObject({ w: 0, l: 1, winRate: 0 })
+  })
+
+  it('ne conseille premier ou second qu’avec assez de parties et un vrai écart', () => {
+    const r = (w: number, l: number) => record([...Array(w + l)].map((_, i): Round => ({ opponent: null, result: i < w ? 'W' : 'L', order: null })))
+    expect(orderAdvice(r(2, 0), r(0, 3))).toBeNull()
+    expect(orderAdvice(r(3, 1), r(1, 3))).toEqual({ order: 'first', first: 75, second: 25 })
+    expect(orderAdvice(r(1, 3), r(3, 1))?.order).toBe('second')
+    expect(orderAdvice(r(5, 5), r(52, 48))?.order).toBe('even')
   })
 
   it('calcule les cartes les plus jouées, pondérées par les classements', () => {
