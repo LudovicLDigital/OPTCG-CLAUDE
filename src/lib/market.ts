@@ -79,6 +79,14 @@ export function playShares(world: WorldStats | null | undefined): Map<string, nu
   return out
 }
 
+/** Trie les cartes par popularité en tournoi décroissante ; à égalité, l'ordre d'origine est conservé. */
+export function byPlayShare<T extends { code: string }>(cards: T[], shares: Map<string, number>): T[] {
+  return cards
+    .map((c, i) => ({ c, i, s: shares.get(c.code) ?? 0 }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .map((x) => x.c)
+}
+
 /** Critères des tops (expliqués dans l'onglet). */
 export const MOVER_RULES = {
   /** Prix minimum pour figurer dans un top */
