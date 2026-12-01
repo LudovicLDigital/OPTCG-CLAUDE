@@ -45,7 +45,7 @@ export interface MetaData {
 export const SUGGESTION_FILES = ['meta-decks.json', 'limitless-decks.json', 'topdecks-decks.json'] as const
 
 export const SOURCE_LABEL: Record<string, string> = {
-  Egman: 'Grands tournois (Egman)',
+  Egman: 'Régionaux, CS et ChinoizeCup (Egman)',
   Limitless: 'En ligne et boutiques (Limitless)',
   'OP Top Decks': 'Tournois locaux (OP Top Decks)',
 }
@@ -64,6 +64,19 @@ export function mergeDecks(lists: MetaDeck[][]): MetaDeck[] {
   const all = [...byId.values()]
   for (const d of all) d.results.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || (a.placement ?? 99) - (b.placement ?? 99))
   return all
+}
+
+/** Résultat dans un régional, un Championship, une Treasure Cup, un CS… (ou un tournoi d'au moins 256 joueurs). */
+export function isMajorResult(r: MetaResult) {
+  return /regional|championship|treasure cup|world|\bCS\b/i.test(r.tournament) || (r.players ?? 0) >= 256
+}
+
+/** Classement relatif (0 = vainqueur) : une 17e place sur 1 536 vaut mieux qu'une 4e sur 60. */
+const relPlace = (r: MetaResult) => ((r.placement ?? 32) - 1) / Math.max(r.players ?? 64, 8)
+
+/** Résultats du plus prestigieux au moins prestigieux : grands tournois d'abord, puis classement relatif, puis date. */
+export function rankResults(results: MetaResult[]): MetaResult[] {
+  return [...results].sort((a, b) => Number(isMajorResult(b)) - Number(isMajorResult(a)) || relPlace(a) - relPlace(b) || (b.date ?? '').localeCompare(a.date ?? ''))
 }
 
 /** Part des joueurs (0 à 1) qui jouent ce leader, d'après les stats mondiales ; 0 s'il n'y apparaît pas. */
