@@ -431,3 +431,4 @@ h3 { margin: 0.5rem 0 0; font-weight: 600; }
 .scan-manual { flex-wrap: wrap; }
 .scan-added ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .scan-added p { margin: 0 0 0.25rem; }
+.tag.major { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }

@@ -5,7 +5,7 @@ import { COLORS, COLOR_FR } from '../lib/cards'
 import { deckCompletion, type Completion } from '../lib/completion'
 import { saveDeck } from '../lib/db'
 import { useCollection, usePref } from '../lib/hooks'
-import { SOURCE_LABEL, leaderShare, useSuggestionDecks, type MetaDeck } from '../lib/meta'
+import { SOURCE_LABEL, isMajorResult, leaderShare, rankResults, useSuggestionDecks, type MetaDeck, type MetaResult } from '../lib/meta'
 import { useWorldStats } from '../lib/worldStats'
 import { CardImage, ColorDot, ProgressBar } from '../components/CardView'
 
@@ -14,6 +14,9 @@ interface Suggestion {
   comp: Completion
   /** Part des joueurs qui jouent ce leader (null si inconnue) */
   share: number | null
+  /** Meilleur résultat (régionaux et grands tournois d'abord) */
+  best: MetaResult
+  major: boolean
 }
 
 /** En dessous de cette part des joueurs, un leader est considéré hors méta. */
@@ -29,13 +32,15 @@ export function SuggestionsPage({ index }: { index: CardIndex }) {
   const [bestPerLeader, setBestPerLeader] = usePref('sugg.bestPerLeader', true)
   const [source, setSource] = usePref('sugg.source', '')
   const [rogue, setRogue] = usePref('sugg.rogue', false)
+  const [majorOnly, setMajorOnly] = usePref('sugg.majorOnly', false)
   const [open, setOpen] = useState<string | null>(null)
 
   const all: Suggestion[] = useMemo(
     () =>
       (decks ?? []).map((raw) => {
         const deck = fixLeader(raw, index)
-        return { deck, comp: deckCompletion(deck, byCode), share: leaderShare(deck.leader, world) }
+        const best = rankResults(deck.results)[0]
+        return { deck, comp: deckCompletion(deck, byCode), share: leaderShare(deck.leader, world), best, major: !!best && isMajorResult(best) }
       }),
     [decks, byCode, index, world],
   )
@@ -46,15 +51,17 @@ export function SuggestionsPage({ index }: { index: CardIndex }) {
         s.comp.percent >= threshold &&
         (!color || colorsOf(s.deck, index).includes(color)) &&
         (!source || (s.deck.sources ?? [s.deck.source]).includes(source)) &&
-        (!rogue || (s.share !== null && s.share < ROGUE_SHARE)),
+        (!rogue || (s.share !== null && s.share < ROGUE_SHARE)) &&
+        (!majorOnly || s.major),
     )
-    list.sort((a, b) => b.comp.percent - a.comp.percent || (a.deck.results[0]?.placement ?? 99) - (b.deck.results[0]?.placement ?? 99))
+    // À complétion égale : le deck au meilleur résultat (régional avant tournoi de boutique, puis classement relatif)
+    list.sort((a, b) => b.comp.percent - a.comp.percent || (rankResults([a.best, b.best])[0] === a.best ? -1 : 1))
     if (bestPerLeader) {
       const seen = new Set<string>()
       list = list.filter((s) => (seen.has(s.deck.leader) ? false : (seen.add(s.deck.leader), true)))
     }
     return list
-  }, [all, threshold, color, bestPerLeader, source, rogue, index])
+  }, [all, threshold, color, bestPerLeader, source, rogue, majorOnly, index])
 
   return (
     <section>
@@ -91,6 +98,9 @@ export function SuggestionsPage({ index }: { index: CardIndex }) {
         <label className="toggle" title={`Leaders joués par moins de ${ROGUE_SHARE * 100} % des joueurs sur Limitless (30 derniers jours)`}>
           <input type="checkbox" checked={rogue} disabled={!world} onChange={(e) => setRogue(e.target.checked)} /> Hors méta (moins de {ROGUE_SHARE * 100} % des joueurs)
         </label>
+        <label className="toggle" title="Régionaux, Championships, Treasure Cups, CS et tournois d'au moins 256 joueurs">
+          <input type="checkbox" checked={majorOnly} onChange={(e) => setMajorOnly(e.target.checked)} /> Régionaux et grands tournois uniquement
+        </label>
         <label className="toggle">
           <input type="checkbox" checked={bestPerLeader} onChange={(e) => setBestPerLeader(e.target.checked)} /> Meilleur deck par leader
         </label>
@@ -119,7 +129,7 @@ export function SuggestionsPage({ index }: { index: CardIndex }) {
 function SuggestionCard({ s, index, open, onToggle }: { s: Suggestion; index: CardIndex; open: boolean; onToggle: () => void }) {
   const navigate = useNavigate()
   const leader = index.byCode.get(s.deck.leader)
-  const best = s.deck.results[0]
+  const best = s.best
   const rogue = s.share !== null && s.share < ROGUE_SHARE
   const missingCopies = s.comp.missing.reduce((n, l) => n + l.missing, 0)
 
@@ -136,6 +146,7 @@ function SuggestionCard({ s, index, open, onToggle }: { s: Suggestion; index: Ca
           <strong>
             {leader?.name ?? s.deck.leader} <ColorDot colors={colorsOf(s.deck, index)} />
             {rogue && <span className="tag rogue">Hors méta</span>}
+            {s.major && <span className="tag major">Régional / grand tournoi</span>}
           </strong>
           <div className="muted small">
             {best.placement ? `${best.placement}${best.placement === 1 ? 'er' : 'e'}` : 'Top'} · {best.tournament}
@@ -144,6 +155,15 @@ function SuggestionCard({ s, index, open, onToggle }: { s: Suggestion; index: Ca
             {best.region ? ` · ${best.region}` : ''} · {fmtDate(best.date)}
             {s.deck.results.length > 1 && ` · +${s.deck.results.length - 1} autre${s.deck.results.length > 2 ? 's' : ''} résultat${s.deck.results.length > 2 ? 's' : ''}`}
           </div>
+          {open && s.deck.results.length > 1 && (
+            <div className="muted small">
+              Aussi :{' '}
+              {rankResults(s.deck.results)
+                .slice(1, 6)
+                .map((r) => `${r.placement ? `${r.placement}${r.placement === 1 ? 'er' : 'e'}` : 'Top'} ${r.tournament}${r.players ? ` (${r.players})` : ''}`)
+                .join(' · ')}
+            </div>
+          )}
           <div className="muted small">
             {(s.deck.sources ?? [s.deck.source]).map(shortSource).join(' + ')}
             {s.share !== null && ` · leader joué par ${fmtShare(s.share)} des joueurs`}
@@ -211,7 +231,7 @@ function fixLeader(deck: MetaDeck, index: CardIndex): MetaDeck {
 }
 
 function shortSource(source: string) {
-  return source === 'Egman' ? 'Grand tournoi (Egman)' : source === 'Limitless' ? 'Limitless' : 'Tournoi local (One Piece Top Decks)'
+  return source === 'Egman' ? 'Egman' : source === 'Limitless' ? 'Limitless' : 'Tournoi local (One Piece Top Decks)'
 }
 
 function fmtShare(x: number) {
