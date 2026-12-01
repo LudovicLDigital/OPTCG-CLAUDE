@@ -402,3 +402,26 @@ h3 { margin: 0.5rem 0 0; font-weight: 600; }
   .market-card-prices { grid-template-columns: 1fr; }
   .movers { grid-template-columns: 1fr; }
 }
+
+/* Scan de cartes à la caméra */
+.scan-screen { position: fixed; inset: 0; z-index: 70; background: #000; display: flex; flex-direction: column; }
+.scan-view { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.scan-view video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-frame { position: absolute; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 12px; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45); transition: border-color 0.2s; pointer-events: none; }
+.scan-frame.hit { border-color: var(--ok); }
+.scan-code-zone { position: absolute; border: 2px dashed var(--accent); border-radius: 6px; }
+.scan-code-zone span { position: absolute; top: -1.4em; right: 0; font-size: 0.75rem; color: var(--accent); text-shadow: 0 1px 2px #000; }
+.scan-top { position: absolute; top: calc(env(safe-area-inset-top) + 0.75rem); left: 0.75rem; right: 0.75rem; display: flex; justify-content: space-between; gap: 0.5rem; }
+.scan-hint { position: absolute; left: 1rem; right: 1rem; bottom: 0.75rem; text-align: center; font-size: 0.85rem; color: #fff; text-shadow: 0 1px 3px #000; display: flex; flex-direction: column; gap: 0.2rem; }
+.scan-read { font-family: ui-monospace, monospace; font-size: 0.75rem; opacity: 0.7; }
+.scan-message { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; color: var(--text); }
+.scan-panel { background: var(--panel); border-top: 1px solid var(--line); padding: 0.75rem 1rem calc(env(safe-area-inset-bottom) + 0.75rem); display: flex; flex-direction: column; gap: 0.6rem; max-height: 55vh; overflow: auto; }
+.scan-result { display: flex; flex-direction: column; gap: 0.5rem; }
+.scan-variants { display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 0.25rem; }
+.scan-variant { flex: 0 0 auto; width: 110px; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.4rem; color: var(--text); cursor: pointer; font: inherit; }
+.scan-variant:active { border-color: var(--accent); }
+.scan-variant .card-img { width: 100%; }
+.scan-variant .badge.added { background: var(--ok); color: #06210f; }
+.scan-manual { flex-wrap: wrap; }
+.scan-added ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.scan-added p { margin: 0 0 0.25rem; }
