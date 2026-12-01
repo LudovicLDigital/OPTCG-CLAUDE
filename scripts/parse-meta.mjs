@@ -41,15 +41,17 @@ export const deckId = (d) => hash(signature(d))
  * @param tournaments réponse de /api/tournaments/optcg
  * @param opts.since date ISO (AAAA-MM-JJ) : ignore les tournois plus anciens
  * @param opts.maxPlacement garde les N premiers de chaque tournoi
+ * @param opts.majorMaxPlacement idem pour les grands tournois officiels (régionaux…), qui publient plus de listes
  * @param opts.isLeader (code) => booléen, d'après la base de cartes
  */
-export function extractMetaDecks(tournaments, { since = '', maxPlacement = 8, isLeader = () => false } = {}) {
+export function extractMetaDecks(tournaments, { since = '', maxPlacement = 8, majorMaxPlacement = maxPlacement, isLeader = () => false } = {}) {
   const byList = new Map()
   for (const t of tournaments ?? []) {
     const date = String(t.start_date ?? '').slice(0, 10)
     if (since && date && date < since) continue
+    const max = isMajorEvent(t) ? majorMaxPlacement : maxPlacement
     for (const r of t.tournament_results ?? []) {
-      if (!r || (r.placement ?? 99) > maxPlacement) continue
+      if (!r || (r.placement ?? 99) > max) continue
       const url = Array.isArray(r.deck_list_url) ? r.deck_list_url[0] : r.deck_list_url
       const deck = url && parseEgmanDeckUrl(url, { leaderHint: r.deck_type, isLeader })
       if (!deck) continue
@@ -113,4 +115,58 @@ export function extractLeaderStats(tournaments, { since = '' } = {}) {
     for (const c of seen) get(c).events++
   }
   return stats
+}
+
+const LEADER_CODE = /^[A-Z]{1,4}\d{0,3}-\d{3}$/
+
+/** Régional, Championship, Treasure Cup, CS… : les gros tournois officiels (Egman les marque « Large Official Event »). */
+export function isMajorEvent(t) {
+  if (/large official/i.test(String(t?.event_type ?? ''))) return true
+  if (/unofficial/i.test(String(t?.event_type ?? ''))) return false
+  return /regional|championship|treasure cup|world|\bCS\b/i.test(String(t?.tournament_name ?? ''))
+}
+
+/**
+ * Grands tournois officiels récents (régionaux, championnats…) : participation par leader, top cut et listes classées.
+ * Aucun nom de joueur n'est conservé.
+ * @returns {{ id, name, date, players, rounds, format, url, leaders, topCut, results: {placement, leader, colors, cards}[] }[]}
+ */
+export function extractMajorEvents(tournaments, { since = '', isLeader = () => false } = {}) {
+  const events = []
+  for (const t of tournaments ?? []) {
+    const date = String(t.start_date ?? '').slice(0, 10)
+    if (!date || (since && date < since) || !isMajorEvent(t)) continue
+    const count = (list) => {
+      const out = {}
+      for (const b of list ?? []) if (LEADER_CODE.test(String(b?.deck_type ?? ''))) out[b.deck_type] = (out[b.deck_type] ?? 0) + (Number(b.count) || 0)
+      return out
+    }
+    const results = []
+    for (const r of t.tournament_results ?? []) {
+      if (!r?.placement) continue
+      const url = Array.isArray(r.deck_list_url) ? r.deck_list_url[0] : r.deck_list_url
+      const deck = url && parseEgmanDeckUrl(url, { leaderHint: r.deck_type, isLeader })
+      const total = deck ? Object.values(deck.cards).reduce((s, n) => s + n, 0) : 0
+      const ok = deck && total >= 40 && total <= 60
+      const leader = ok ? deck.leader : LEADER_CODE.test(String(r.deck_type ?? '')) ? r.deck_type : null
+      if (!leader) continue
+      results.push({ placement: r.placement, leader, colors: r.deck_colors ?? [], cards: ok ? deck.cards : null })
+    }
+    results.sort((a, b) => a.placement - b.placement)
+    const name = String(t.tournament_name ?? 'Tournoi').trim()
+    events.push({
+      id: hash(`${name}|${date}`),
+      name,
+      date,
+      players: Number(t.player_count) || null,
+      rounds: Number(t.rounds) || null,
+      format: t.format ?? t.set_group ?? null,
+      url: typeof t.source === 'string' && /^https?:\/\//.test(t.source) ? t.source : null,
+      leaders: count(t.leader_breakdown),
+      topCut: count(t.top_cut_breakdown),
+      results,
+    })
+  }
+  events.sort((a, b) => b.date.localeCompare(a.date) || (b.players ?? 0) - (a.players ?? 0))
+  return events
 }

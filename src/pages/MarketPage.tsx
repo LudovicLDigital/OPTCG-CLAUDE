@@ -2,23 +2,21 @@ import { useDeferredValue, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { CardIndex } from '../lib/cards'
 import { usePref } from '../lib/hooks'
-import { MOVER_RULES, SOURCE_LABEL, currentPrice, isTracked, money, pct, periodChange, playShares, topMovers, useMarket, type Mover, type Period, type Source } from '../lib/market'
+import { MOVER_RULES, SOURCE_LABEL, currentPrice, isTracked, money, pct, periodChange, usePlayShares, topMovers, useMarket, type Mover, type Period, type Source } from '../lib/market'
 import type { Card } from '../lib/types'
-import { useWorldStats } from '../lib/worldStats'
 import { CardImage, ColorDot } from '../components/CardView'
 
 const SEARCH_LIMIT = 50
 
 export function MarketPage({ index }: { index: CardIndex }) {
   const { data: market, error } = useMarket()
-  const { data: world } = useWorldStats()
   const [source, setSource] = usePref<Source>('mkt.source', 'cm')
   const [period, setPeriod] = usePref<Period>('mkt.period', 7)
   const [playedOnly, setPlayedOnly] = usePref('mkt.played', false)
   const [query, setQuery] = useState('')
   const q = useDeferredValue(query.trim().toLowerCase())
 
-  const shares = useMemo(() => playShares(world), [world])
+  const shares = usePlayShares()
   const movers = useMemo(() => topMovers(index.all, market, shares, source, period, 10, playedOnly), [index, market, shares, source, period, playedOnly])
 
   const results = useMemo(() => {

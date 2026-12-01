@@ -10,8 +10,7 @@ import { formatCardmarketWants } from '../lib/decklist'
 import { cardPrice, euros, usePrices, type CardPrice } from '../lib/prices'
 import { variantLabel } from '../lib/deck'
 import { ImportDialog } from '../components/ImportDialog'
-import { byPlayShare, playShares } from '../lib/market'
-import { useWorldStats } from '../lib/worldStats'
+import { byPlayShare, usePlayShares } from '../lib/market'
 
 const PAGE = 120
 
@@ -31,8 +30,7 @@ export function CollectionPage({ index }: { index: CardIndex }) {
   const [bulk, setBulk] = useState(false)
   const [toast, setToast] = useState('')
   const { data: prices } = usePrices()
-  const { data: world } = useWorldStats()
-  const shares = useMemo(() => (bulk ? playShares(world) : new Map<string, number>()), [bulk, world])
+  const shares = usePlayShares(bulk)
 
   async function copy(text: string, label: string) {
     await navigator.clipboard.writeText(text)

@@ -14,7 +14,7 @@
     "images": "node scripts/fetch-images.mjs",
     "meta": "node scripts/fetch-meta.mjs",
     "data": "npm run meta && npm run prices && npm run limitless && npm run topdecks && npm run cards-fr && npm run market && npm run ping",
-    "meta:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-meta.json','public/data/meta-decks.json')\"",
+    "meta:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-meta.json','public/data/meta-decks.json');require('fs').copyFileSync('scripts/__fixtures__/sample-major-events.json','public/data/major-events.json')\"",
     "prices": "node scripts/fetch-prices.mjs",
     "prices:sample": "node -e \"require('fs').copyFileSync('scripts/__fixtures__/sample-prices.json','public/data/prices.json')\"",
     "cards-fr": "node scripts/fetch-cards-fr.mjs",

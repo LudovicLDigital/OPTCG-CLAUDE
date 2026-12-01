@@ -403,3 +403,9 @@ h3 { margin: 0.5rem 0 0; font-weight: 600; }
   .market-card-prices { grid-template-columns: 1fr; }
   .movers { grid-template-columns: 1fr; }
 }
+
+/* Régionaux et grands tournois (onglet Tournois) */
+.event-detail { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.6rem 0.7rem 1rem; background: var(--panel-2); border-bottom: 1px solid var(--line); }
+.event-detail h3 { margin: 0.3rem 0 0; }
+.event-detail > .btn { align-self: flex-start; }
+.row-button.active { background: var(--panel-2); }

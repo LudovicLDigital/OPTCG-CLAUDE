@@ -9,6 +9,7 @@ import { CardImage, ColorDot } from '../components/CardView'
 import { useLeaders } from '../lib/leaders'
 import { OrderTip, StatBox, WinRate } from '../components/Stats'
 import { TournamentDialog } from '../components/TournamentDialog'
+import { MajorEvents } from '../components/MajorEvents'
 
 export function TournamentsPage({ index }: { index: CardIndex }) {
   const tournaments = useTournaments()
@@ -97,6 +98,8 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
           </div>
         </>
       )}
+
+      <MajorEvents index={index} />
 
       {editing && <TournamentDialog tournament={editing === 'new' ? undefined : editing} defaults={editing === 'new' ? { leader: list[0]?.leader, deckId: list[0]?.deckId ?? null } : undefined} index={index} leaders={leaders} decks={decks} onClose={() => setEditing(null)} />}
     </section>

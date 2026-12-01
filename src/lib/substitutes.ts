@@ -3,6 +3,7 @@ import { metaCardStats, worldCardStats, type MetaCardStat } from './stats'
 import type { Card, CardCounts } from './types'
 import { useMetaDecks } from './meta'
 import { useWorldStats } from './worldStats'
+import { addLists, majorLeaderStats, useMajorEvents } from './majors'
 
 /** Critère de coût : même coût, coût à ±1, ou peu importe. */
 export type CostRange = 'same' | 'near' | 'any'
@@ -47,13 +48,16 @@ export function findSubstitutes(card: Card, stats: MetaCardStat[], index: Pick<C
   return out
 }
 
-/** Cartes les plus jouées d'un leader : decklists Limitless, sinon listes du top 8 Egman (comme la page du leader). */
+/** Cartes les plus jouées d'un leader : decklists Limitless et listes classées des régionaux, sinon top 8 Egman (comme la page du leader). */
 export function useLeaderCardStats(leader: string | null) {
   const { data: world } = useWorldStats()
   const { data: meta } = useMetaDecks()
+  const { data: majors } = useMajorEvents()
   if (!leader) return { cards: [] as MetaCardStat[], loading: false }
   const w = world?.leaders[leader]
-  if (w?.decklists) return { cards: worldCardStats(w.cards, w.decklists), loading: false }
+  const lists = majors ? majorLeaderStats(majors.events, leader).lists : []
+  const merged = addLists(w?.cards, w?.decklists ?? 0, lists)
+  if (merged.decklists) return { cards: worldCardStats(merged.cards, merged.decklists), loading: false }
   const egman = meta ? metaCardStats(meta.decks, leader).cards : []
   return { cards: egman, loading: !world || !meta }
 }

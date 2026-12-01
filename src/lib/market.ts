@@ -1,5 +1,7 @@
+import { useMemo } from 'react'
 import type { Card } from './types'
-import { useDataFile, type WorldStats } from './worldStats'
+import { useDataFile, useWorldStats, type WorldStats } from './worldStats'
+import { majorLists, useMajorEvents } from './majors'
 
 /** Résumé quotidien des prix (scripts/fetch-market.mjs). */
 export interface MarketCard {
@@ -61,22 +63,35 @@ const LOW_RARITIES = new Set(['C', 'UC', 'R'])
 export const isTracked = (card: Card) => card.variant > 0 || !LOW_RARITIES.has(card.rarity)
 
 /**
- * Popularité en tournoi : part des decklists Limitless des 30 derniers jours qui jouent la carte (en %).
+ * Popularité en tournoi : part des decklists (Limitless sur 30 jours, plus les listes classées des régionaux) qui jouent la carte (en %).
  * Un leader compte pour les decks qu'il mène. Une parallèle a la popularité de la carte de base.
  */
-export function playShares(world: WorldStats | null | undefined): Map<string, number> {
+export function playShares(world: WorldStats | null | undefined, extra: { leader: string; cards: Record<string, number> }[] = []): Map<string, number> {
   const out = new Map<string, number>()
-  if (!world) return out
+  if (!world && !extra.length) return out
   let total = 0
   const decks = new Map<string, number>()
-  for (const [leader, s] of Object.entries(world.leaders)) {
+  for (const [leader, s] of Object.entries(world?.leaders ?? {})) {
     total += s.decklists
     decks.set(leader, (decks.get(leader) ?? 0) + s.decklists)
     for (const [code, [n]] of Object.entries(s.cards)) decks.set(code, (decks.get(code) ?? 0) + n)
   }
+  // Listes classées des régionaux et autres grands tournois officiels
+  for (const l of extra) {
+    total++
+    decks.set(l.leader, (decks.get(l.leader) ?? 0) + 1)
+    for (const code of Object.keys(l.cards)) decks.set(code, (decks.get(code) ?? 0) + 1)
+  }
   if (!total) return out
   for (const [code, n] of decks) out.set(code, Math.round((n / total) * 1000) / 10)
   return out
+}
+
+/** Popularité en tournoi de chaque carte (Limitless + régionaux), recalculée quand les données arrivent. */
+export function usePlayShares(enabled = true) {
+  const { data: world } = useWorldStats()
+  const { data: majors } = useMajorEvents()
+  return useMemo(() => (enabled ? playShares(world, majorLists(majors?.events)) : new Map<string, number>()), [enabled, world, majors])
 }
 
 /** Trie les cartes par popularité en tournoi décroissante ; à égalité, l'ordre d'origine est conservé. */
