@@ -66,8 +66,25 @@ export interface Round {
   order: 'first' | 'second' | null
 }
 
-/** Un tournoi en boutique (ou en ligne) joué avec un leader. */
+/** Une ligne de saisie en lot : contre tel leader, tant de victoires, défaites et nuls (dans un ordre de jeu donné ou non). */
+export interface BatchLine {
+  opponent: string | null
+  order: 'first' | 'second' | null
+  w: number
+  l: number
+  d: number
+}
+
+/**
+ * Un tournoi en boutique (ou en ligne) joué avec un leader,
+ * ou (`kind: 'sim'`) une série de parties hors tournoi saisies en lot, typiquement au simulateur.
+ * Les deux vivent dans la même table : synchro, sauvegarde et stats marchent pareil.
+ */
 export interface Tournament extends Syncable {
+  /** Absent = tournoi (données d'avant la saisie en lot) */
+  kind?: 'tournament' | 'sim'
+  /** Résultats en lot (séries hors tournoi) ; `rounds` reste vide dans ce cas */
+  batch?: BatchLine[]
   id: string
   date: string // AAAA-MM-JJ
   name: string

@@ -8,12 +8,14 @@ import { useCollection, useDecks, useTournaments, usePref } from '../lib/hooks'
 import { useLeaders } from '../lib/leaders'
 import { useMetaDecks } from '../lib/meta'
 import { addLists, majorLeaderStats, useMajorEvents } from '../lib/majors'
-import { leaderRecord, metaCardStats, typicalList, worldCardStats, worldMatchups, type MetaCardStat } from '../lib/stats'
-import type { CardCounts } from '../lib/types'
+import { metaCardStats, typicalList, worldCardStats, worldMatchups, type MetaCardStat } from '../lib/stats'
+import type { CardCounts, Tournament } from '../lib/types'
 import { useFrenchTexts, useWorldStats, winRate } from '../lib/worldStats'
 import { CardImage, ColorDot, ProgressBar } from '../components/CardView'
-import { MatchupList, OrderTip, StatBox, WorldMatchupBars } from '../components/Stats'
+import { WorldMatchupBars } from '../components/Stats'
 import { TournamentDialog } from '../components/TournamentDialog'
+import { BatchDialog } from '../components/BatchDialog'
+import { MyMatchups } from '../components/MyMatchups'
 
 const SHOWN = 20
 const fmtDate = (d: string) => new Date(`${d.slice(0, 10)}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
@@ -31,6 +33,7 @@ export function LeaderPage({ index }: { index: CardIndex }) {
   const { data: majors } = useMajorEvents()
   const leaders = useLeaders(index, meta?.leaders)
   const [logging, setLogging] = useState(false)
+  const [batch, setBatch] = useState<Tournament | 'new' | null>(null)
   const [showAll, setShowAll] = useState(false)
   const [minGames, setMinGames] = usePref('leader.minGames', 5)
   const navigate = useNavigate()
@@ -38,7 +41,7 @@ export function LeaderPage({ index }: { index: CardIndex }) {
   if (!card) return <p className="empty">Leader introuvable ({code}).</p>
 
   const [nameFr, effectFr] = fr?.cards[code] ?? []
-  const mine = leaderRecord(tournaments, code)
+  const mine = tournaments.filter((t) => t.leader === code)
   const myDecks = decks.filter((d) => d.leader === code)
 
   // Tournois mondiaux (Limitless)
@@ -85,6 +88,14 @@ export function LeaderPage({ index }: { index: CardIndex }) {
             <button className="btn primary" onClick={() => setLogging(true)}>
               Noter un tournoi
             </button>
+            <button className="btn" onClick={() => setBatch('new')}>
+              Saisir des résultats
+            </button>
+            {mine.length > 0 && (
+              <button className="btn ghost" onClick={() => document.getElementById('mes-matchups')?.scrollIntoView({ behavior: 'smooth' })}>
+                Mes matchups
+              </button>
+            )}
             {myDecks.map((d) => (
               <Link key={d.id} className="btn" to={`/decks/${d.id}`}>
                 Deck : {d.name}
@@ -298,19 +309,11 @@ export function LeaderPage({ index }: { index: CardIndex }) {
         )
       )}
 
-      <h2>Mes résultats</h2>
-      {mine.tournaments === 0 ? (
-        <p className="muted small">Aucun tournoi noté avec ce leader. « Noter un tournoi » après ta prochaine boutique pour voir tes propres matchups ici.</p>
+      <h2 id="mes-matchups">Mes matchups</h2>
+      {mine.length === 0 ? (
+        <p className="muted small">Aucun résultat avec ce leader. « Noter un tournoi » après une boutique, ou « Saisir des résultats » pour rentrer d'un coup tes parties au simulateur : tes matchups s'afficheront ici.</p>
       ) : (
-        <>
-          <div className="stat-grid">
-            <StatBox title={`Global · ${mine.tournaments} tournoi${mine.tournaments > 1 ? 's' : ''}`} r={mine.all} />
-            <StatBox title="En premier" r={mine.first} />
-            <StatBox title="En second" r={mine.second} />
-          </div>
-          <OrderTip first={mine.first} second={mine.second} />
-          <MatchupList matchups={mine.matchups} index={index} />
-        </>
+        <MyMatchups tournaments={mine} leader={code} index={index} world={new Map(matchups.map((m) => [m.opponent, m.winRate]))} onEdit={setBatch} />
       )}
 
       <p className="muted small sources">
@@ -321,6 +324,7 @@ export function LeaderPage({ index }: { index: CardIndex }) {
         .
       </p>
 
+      {batch && <BatchDialog session={batch === 'new' ? undefined : batch} defaults={{ leader: code, deckId: myDecks[0]?.id ?? null }} index={index} leaders={leaders} decks={decks} onClose={() => setBatch(null)} />}
       {logging && <TournamentDialog defaults={{ leader: code, deckId: myDecks[0]?.id ?? null }} index={index} leaders={leaders} decks={decks} onClose={() => setLogging(false)} />}
     </section>
   )

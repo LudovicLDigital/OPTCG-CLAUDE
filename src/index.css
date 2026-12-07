@@ -432,3 +432,22 @@ h3 { margin: 0.5rem 0 0; font-weight: 600; }
 .scan-added ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .scan-added p { margin: 0 0 0.25rem; }
 .tag.major { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+
+/* Saisie en lot et mes matchups */
+.batch-row .leader-input { flex: 1 1 200px; }
+.batch-num { display: inline-flex; align-items: center; gap: 0.25rem; }
+.batch-num .input { width: 3.6em; text-align: center; font-variant-numeric: tabular-nums; }
+.batch-num.res-W span { color: var(--ok); } .batch-num.res-L span { color: var(--low); }
+.batch-paste { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
+.batch-paste textarea { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+.mine-filters { gap: 0.5rem; margin: 0.3rem 0; }
+.mu-sub { grid-column: 2 / -1; }
+.week-row { grid-template-columns: minmax(0, 1.3fr) minmax(80px, 1fr) 3.2em 4.5em; }
+.week-row .mu-sub { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .mu-row .mu-sub { grid-column: 2 / -1; grid-row: 3; }
+  .week-row { grid-template-columns: minmax(0, 1fr) 3em 4em; }
+  .week-row .mu-bar { grid-column: 1 / -1; grid-row: 2; }
+  .week-row .mu-sub { grid-column: 1 / -1; grid-row: 3; }
+}
+@media (max-width: 640px) { .batch-row { padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); } }
