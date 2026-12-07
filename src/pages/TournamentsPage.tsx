@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom'
 import type { CardIndex } from '../lib/cards'
 import { useDecks, useTournaments } from '../lib/hooks'
 import { useMetaDecks } from '../lib/meta'
-import { leaderRecord, record, recordText } from '../lib/stats'
+import { isSim, leaderRecord, record, recordText, roundsOf } from '../lib/stats'
 import type { Tournament } from '../lib/types'
 import { CardImage, ColorDot } from '../components/CardView'
 import { useLeaders } from '../lib/leaders'
 import { OrderTip, StatBox, WinRate } from '../components/Stats'
 import { TournamentDialog } from '../components/TournamentDialog'
+import { BatchDialog } from '../components/BatchDialog'
 import { MajorEvents } from '../components/MajorEvents'
 
 export function TournamentsPage({ index }: { index: CardIndex }) {
@@ -17,6 +18,7 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
   const { data: meta } = useMetaDecks()
   const leaders = useLeaders(index, meta?.leaders)
   const [editing, setEditing] = useState<Tournament | 'new' | null>(null)
+  const [batch, setBatch] = useState<Tournament | 'new' | null>(null)
 
   const list = tournaments ?? []
   const all = leaderRecord(list, null)
@@ -29,11 +31,16 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
       <header className="page-head">
         <div>
           <h1>Tournois</h1>
-          <p className="muted small">Tes résultats en boutique, par leader. Tout reste sur cet appareil (et dans la sauvegarde).</p>
+          <p className="muted small">Tes résultats en boutique et hors tournoi (simulateur), par leader. Tout reste sur cet appareil (et dans la sauvegarde).</p>
         </div>
-        <button className="btn primary" onClick={() => setEditing('new')}>
-          Nouveau tournoi
-        </button>
+        <div className="row wrap">
+          <button className="btn" onClick={() => setBatch('new')}>
+            Saisir des résultats
+          </button>
+          <button className="btn primary" onClick={() => setEditing('new')}>
+            Nouveau tournoi
+          </button>
+        </div>
       </header>
 
       {tournaments && list.length === 0 && <p className="empty">Aucun tournoi pour l'instant. Après ta prochaine boutique, note tes rondes : leader adverse, victoire ou défaite, premier ou second.</p>}
@@ -41,7 +48,7 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
       {list.length > 0 && (
         <>
           <div className="stat-grid">
-            <StatBox title={`Global · ${list.length} tournoi${list.length > 1 ? 's' : ''}`} r={all.all} />
+            <StatBox title={[all.tournaments ? `${all.tournaments} tournoi${all.tournaments > 1 ? 's' : ''}` : '', all.sessions ? `${all.sessions} série${all.sessions > 1 ? 's' : ''} hors tournoi` : ''].filter(Boolean).join(' + ') || 'Global'} r={all.all} />
             <StatBox title="En premier" r={all.first} />
             <StatBox title="En second" r={all.second} />
           </div>
@@ -57,7 +64,9 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
                   <div className="grow">
                     <strong>{c?.name ?? code}</strong>
                     <div className="muted small">
-                      {code} · {rec.tournaments} tournoi{rec.tournaments > 1 ? 's' : ''} · {recordText(rec.all)}
+                      {code}
+                      {rec.tournaments > 0 && ` · ${rec.tournaments} tournoi${rec.tournaments > 1 ? 's' : ''}`}
+                      {rec.sessions > 0 && ` · ${rec.sessions} série${rec.sessions > 1 ? 's' : ''}`} · {recordText(rec.all)}
                     </div>
                     {rec.matchups[0] && (
                       <div className="muted small ellipsis">
@@ -78,9 +87,9 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
           <div className="card-list">
             {list.map((t) => {
               const c = index.byCode.get(t.leader)
-              const r = record(t.rounds)
+              const r = record(roundsOf(t))
               return (
-                <button key={t.id} type="button" className="list-row owned row-button" onClick={() => setEditing(t)}>
+                <button key={t.id} type="button" className="list-row owned row-button" onClick={() => (isSim(t) ? setBatch(t) : setEditing(t))}>
                   <ColorDot colors={c?.colors ?? []} />
                   <span className="grow row-text">
                     <span className="row-name">
@@ -88,6 +97,7 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
                     </span>
                     <span className="muted small">
                       {c?.name ?? t.leader}
+                      {isSim(t) && ' · hors tournoi'}
                       {t.placement ? ` · ${t.placement}e${t.players ? `/${t.players}` : ''}` : ''}
                     </span>
                   </span>
@@ -101,6 +111,7 @@ export function TournamentsPage({ index }: { index: CardIndex }) {
 
       <MajorEvents index={index} />
 
+      {batch && <BatchDialog session={batch === 'new' ? undefined : batch} defaults={batch === 'new' ? { leader: list[0]?.leader, deckId: list[0]?.deckId ?? null } : undefined} index={index} leaders={leaders} decks={decks} onClose={() => setBatch(null)} />}
       {editing && <TournamentDialog tournament={editing === 'new' ? undefined : editing} defaults={editing === 'new' ? { leader: list[0]?.leader, deckId: list[0]?.deckId ?? null } : undefined} index={index} leaders={leaders} decks={decks} onClose={() => setEditing(null)} />}
     </section>
   )
